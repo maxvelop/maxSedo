@@ -1,0 +1,50 @@
+# maxsedo — Compose-Datei für den Hub. Anleitung: installation.md.
+#
+# Das Installskript (install.sh) legt diese Datei nach /srv/docker/maxsedo; von Hand geht es ebenso.
+# Das Image ist öffentlich, für x86_64 und arm64; es braucht kein Konto und kein Token.
+# Der Tag `8` folgt jeder Version 8.x; ein Wechsel auf 9 ist ein bewusster Schritt (changelog.md).
+# Diese Datei bleibt, wie sie ist: Eigenes und eine bestimmte Version (zurück auf eine frühere)
+# stehen in einer compose.override.yml daneben (installation.md).
+# Die Adresse, unter der die Agenten den Hub erreichen, steht in .env neben dieser Datei:
+#   HUB_HOST=192.0.2.50
+#   TZ=Europe/Berlin        (Zeitzone; ohne Zeile Europe/Berlin)
+# Der erste Start legt im Volume maxsedo-env den Schlüssel der Zugangsdaten, die CA und das
+# Zertifikat des Hubs an und nennt im Log einen Einmal-Code für das erste Konto.
+name: maxsedo
+services:
+  hub:
+    image: "ghcr.io/maxvelop/maxsedo-hub:8"
+    container_name: maxsedo-hub
+    restart: always
+    environment:
+      HUB_HOST: ${HUB_HOST:?HUB_HOST in .env setzen - die Adresse dieses Rechners im LAN}
+      EINRICHTUNG_DIR: /app/env
+      DB_PATH: /app/data/hub.db
+      KLARTEXT_ADRESSE: 0.0.0.0
+      PORT: 8091
+      TLS_PORT: 443
+      TZ: ${TZ:-Europe/Berlin}
+    ports:
+      - "8091:8091"   # Oberfläche (http)
+      - "443:443"     # Agenten und Oberfläche über https mit der CA des Hubs
+    volumes:
+      - maxsedo-data:/app/data
+      - maxsedo-env:/app/env
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    stop_grace_period: 30s
+    init: true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8091/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  maxsedo-data:
+  maxsedo-env:
