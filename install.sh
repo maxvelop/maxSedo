@@ -9,8 +9,9 @@
 #      Paketquelle von Docker, unter openSUSE und Arch aus der Distribution. Ein vorhandenes
 #      Docker bleibt, wie es ist. Auf einem Hypervisor (Proxmox VE, libvirt) installiert es
 #      Docker nicht: Docker kann dort VMs vom Netz trennen.
-#   3. /srv/docker/maxsedo anlegen, mit compose.yml und .env (HUB_HOST, TZ). Was dort schon
-#      steht, bleibt unverändert; fehlt in einer vorhandenen .env nur HUB_HOST, kommt die Zeile dazu.
+#   3. /srv/docker/maxsedo anlegen, mit compose.yml und .env (HUB_HOST, TZ, HUB_TLS_PORT). Was dort
+#      schon steht, bleibt unverändert; fehlt in einer vorhandenen .env HUB_HOST oder ein nötiges
+#      HUB_TLS_PORT, kommt die Zeile dazu.
 #   4. Den Hub starten: Container maxsedo-hub, Volumes maxsedo-data und maxsedo-env.
 #   5. Diesen Rechner als ersten Host anbinden: der Agent als systemd-Dienst maxsedo-agent (root).
 #   6. Adresse, Einmal-Code für das erste Konto und Fingerabdruck der CA nennen.
@@ -18,6 +19,8 @@
 # Parameter, als Umgebung vor "bash":
 #   HUB_HOST=<adresse>                 die Adresse dieses Rechners im LAN; ohne Angabe die der
 #                                      Standardroute, wenn sie eine private Adresse ist
+#   HUB_TLS_PORT=<port>                der Port für Agenten und https (Vorgabe 443; ist 443 belegt
+#                                      und kein Port genannt, 8443, wenn er frei ist)
 #   MAXSEDO_OHNE_AGENT=1               Schritt 5 auslassen
 #   MAXSEDO_DOCKER_AUF_HYPERVISOR=1    Docker auch auf einem Hypervisor installieren
 #
@@ -75,15 +78,48 @@ main() {
   case "$ADRESSE" in
     ""|*[!A-Za-z0-9.:-]*) ende "HUB_HOST hat keine gültige Form (nur Adresse oder Name, ohne Schema, Port und Pfad)" ;;
     *:*:*) ;;
-    *.*:*) ende "HUB_HOST nennt einen Port; verlangt ist nur die Adresse (der Hub lauscht an 8091 und 443)" ;;
+    *.*:*) ende "HUB_HOST nennt einen Port; verlangt ist nur die Adresse (den Port für Agenten nennt HUB_TLS_PORT)" ;;
   esac
 
-  if ! hub_da && command -v ss >/dev/null 2>&1; then
-    for port in 8091 443; do
-      [ -z "$(ss -Hltn "sport = :$port" 2>/dev/null)" ] \
-        || ende "Port $port ist auf diesem Rechner belegt; maxsedo braucht 8091 (Oberfläche) und 443 (Agenten). Wer ihn hält: ss -ltnp 'sport = :$port'"
-    done
+  # Der Port für Agenten und https: angegeben, aus der .env, sonst 443 — oder 8443, wenn 443 belegt ist.
+  TLS_VORGABE=${HUB_TLS_PORT:-}
+  TLS_BESTAND=""
+  if [ -f "$ORDNER/.env" ]; then
+    ZEILE=$(tr -d '\r' < "$ORDNER/.env" | grep -E '^[[:space:]]*(export[[:space:]]+)?HUB_TLS_PORT[[:space:]]*=' | tail -n 1 || true)
+    if [ -n "$ZEILE" ]; then
+      case "$ZEILE" in HUB_TLS_PORT=*) TLS_BESTAND=${ZEILE#HUB_TLS_PORT=} ;; esac
+      case "$TLS_BESTAND" in
+        ""|*[!0-9]*) ende "in $ORDNER/.env steht HUB_TLS_PORT in einer Form, die dieses Skript nicht liest. Dort schlicht HUB_TLS_PORT=<port> eintragen und erneut starten." ;;
+      esac
+    fi
   fi
+  if [ -n "$TLS_BESTAND" ]; then
+    [ -z "$TLS_VORGABE" ] || [ "$TLS_VORGABE" = "$TLS_BESTAND" ] \
+      || ende "in $ORDNER/.env steht HUB_TLS_PORT=$TLS_BESTAND, verlangt ist $TLS_VORGABE. Den Port dort ändern und erneut starten."
+    TLS=$TLS_BESTAND
+  else
+    TLS=${TLS_VORGABE:-443}
+  fi
+  case "$TLS" in
+    ""|*[!0-9]*|0*) ende "HUB_TLS_PORT ist keine Portnummer (1 bis 65535)" ;;
+  esac
+  [ "$TLS" -le 65535 ] || ende "HUB_TLS_PORT ist keine Portnummer (1 bis 65535)"
+  [ "$TLS" != 8091 ] || ende "HUB_TLS_PORT darf nicht 8091 sein: dort lauscht die Oberfläche"
+
+  belegt() { [ -n "$(ss -Hltn "sport = :$1" 2>/dev/null)" ]; }
+  if ! hub_da && command -v ss >/dev/null 2>&1; then
+    ! belegt 8091 || ende "Port 8091 ist auf diesem Rechner belegt; dort lauscht die Oberfläche von maxsedo. Wer ihn hält: ss -ltnp 'sport = :8091'"
+    if belegt "$TLS"; then
+      if [ "$TLS" = 443 ] && [ -z "$TLS_VORGABE" ] && [ -z "$TLS_BESTAND" ] && ! belegt 8443; then
+        TLS=8443
+        sag "Port 443 ist belegt (etwa von einem Reverse-Proxy); Agenten und https nehmen 8443."
+      else
+        ende "Port $TLS ist auf diesem Rechner belegt; maxsedo braucht ihn für Agenten und https. Wer ihn hält: ss -ltnp 'sport = :$TLS'. Einen anderen wählen: ... | sudo HUB_TLS_PORT=<port> bash"
+      fi
+    fi
+  fi
+  # So erreichen die Agenten den Hub: die Adresse, mit Port, wenn er nicht 443 ist.
+  if [ "$TLS" = 443 ]; then AGENT_ADRESSE=$ADRESSE; else AGENT_ADRESSE="$ADRESSE:$TLS"; fi
 
   if ! command -v docker >/dev/null 2>&1; then
     [ ! -x /usr/bin/midclt ] || ende "TrueNAS lässt keine Pakete installieren: der Hub gehört dort in eine VM."
@@ -164,18 +200,19 @@ MAXSEDO_ROLLE_DOCKER
 #
 # Das Installskript (install.sh) legt diese Datei nach /srv/docker/maxsedo; von Hand geht es ebenso.
 # Das Image ist öffentlich, für x86_64 und arm64; es braucht kein Konto und kein Token.
-# Der Tag `8` folgt jeder Version 8.x; ein Wechsel auf 9 ist ein bewusster Schritt (changelog.md).
+# Der Tag `10` folgt jeder Version 10.x; ein Wechsel auf 11 ist ein bewusster Schritt (changelog.md).
 # Diese Datei bleibt, wie sie ist: Eigenes und eine bestimmte Version (zurück auf eine frühere)
 # stehen in einer compose.override.yml daneben (installation.md).
 # Die Adresse, unter der die Agenten den Hub erreichen, steht in .env neben dieser Datei:
 #   HUB_HOST=192.0.2.50
 #   TZ=Europe/Berlin        (Zeitzone; ohne Zeile Europe/Berlin)
+#   HUB_TLS_PORT=8443       (Port für Agenten und https, wenn 443 belegt ist; ohne Zeile 443)
 # Der erste Start legt im Volume maxsedo-env den Schlüssel der Zugangsdaten, die CA und das
 # Zertifikat des Hubs an und nennt im Log einen Einmal-Code für das erste Konto.
 name: maxsedo
 services:
   hub:
-    image: "ghcr.io/maxvelop/maxsedo-hub:8"
+    image: "ghcr.io/maxvelop/maxsedo-hub:10"
     container_name: maxsedo-hub
     restart: always
     environment:
@@ -185,10 +222,11 @@ services:
       KLARTEXT_ADRESSE: 0.0.0.0
       PORT: 8091
       TLS_PORT: 443
+      HUB_TLS_PORT: ${HUB_TLS_PORT:-443}
       TZ: ${TZ:-Europe/Berlin}
     ports:
       - "8091:8091"   # Oberfläche (http)
-      - "443:443"     # Agenten und Oberfläche über https mit der CA des Hubs
+      - "${HUB_TLS_PORT:-443}:443"   # Agenten und Oberfläche über https mit der CA des Hubs
     volumes:
       - maxsedo-data:/app/data
       - maxsedo-env:/app/env
@@ -228,8 +266,8 @@ MAXSEDO_COMPOSE
     ZONE=$(timedatectl show -p Timezone --value 2>/dev/null || true)
     case "$ZONE" in *[!A-Za-z0-9_/+-]*) ZONE="" ;; esac
     NEU=$(mktemp "$ORDNER/.env.XXXXXX") || ende "in $ORDNER lässt sich nicht schreiben"
-    if { printf 'HUB_HOST=%s\n' "$ADRESSE"; [ -z "$ZONE" ] || printf 'TZ=%s\n' "$ZONE"; } > "$NEU" && chmod 644 "$NEU" && mv -f "$NEU" "$ORDNER/.env"; then
-      sag "$ORDNER/.env angelegt (HUB_HOST=$ADRESSE${ZONE:+, TZ=$ZONE})"
+    if { printf 'HUB_HOST=%s\n' "$ADRESSE"; [ -z "$ZONE" ] || printf 'TZ=%s\n' "$ZONE"; [ "$TLS" = 443 ] || printf 'HUB_TLS_PORT=%s\n' "$TLS"; } > "$NEU" && chmod 644 "$NEU" && mv -f "$NEU" "$ORDNER/.env"; then
+      sag "$ORDNER/.env angelegt (HUB_HOST=$ADRESSE${ZONE:+, TZ=$ZONE}$( [ "$TLS" = 443 ] || printf ', HUB_TLS_PORT=%s' "$TLS"))"
     else
       rm -f -- "$NEU"
       ende "$ORDNER/.env ließ sich nicht schreiben"
@@ -239,6 +277,11 @@ MAXSEDO_COMPOSE
     { [ -z "$(tail -c 1 "$ORDNER/.env")" ] || echo; printf 'HUB_HOST=%s\n' "$ADRESSE"; } >> "$ORDNER/.env" \
       || ende "$ORDNER/.env ließ sich nicht ergänzen"
     sag "$ORDNER/.env um HUB_HOST=$ADRESSE ergänzt"
+  fi
+  if [ "$TLS" != 443 ] && [ -z "$TLS_BESTAND" ] && [ -e "$ORDNER/.env" ] && ! grep -q '^HUB_TLS_PORT=' "$ORDNER/.env"; then
+    { [ -z "$(tail -c 1 "$ORDNER/.env")" ] || echo; printf 'HUB_TLS_PORT=%s\n' "$TLS"; } >> "$ORDNER/.env" \
+      || ende "$ORDNER/.env ließ sich nicht ergänzen"
+    sag "$ORDNER/.env um HUB_TLS_PORT=$TLS ergänzt"
   fi
 
   # ── 4. Der Hub ──
@@ -278,7 +321,7 @@ MAXSEDO_COMPOSE
       # Ein Agent ist schon da. Gehört er zu einem anderen Hub, bleibt er. Gehört er zu diesem,
       # hat er 30 s, sich zu melden; meldet er sich nicht, wird er unten neu installiert.
       ANDERER=$(sed -n 's#^HUB_URL=wss://\([^/]*\)/ws$#\1#p' /etc/maxsedo-agent.env 2>/dev/null | head -n 1)
-      if [ -n "$ANDERER" ] && [ "$ANDERER" != "$ADRESSE" ]; then
+      if [ -n "$ANDERER" ] && [ "$ANDERER" != "$AGENT_ADRESSE" ]; then
         GRUND="hier läuft schon ein Agent für einen anderen Hub ($ANDERER); er bleibt, wie er ist"
       else
         for versuch in $(seq 1 15); do
@@ -297,7 +340,7 @@ MAXSEDO_COMPOSE
         # Fall oben: ein Agent dieses Hubs, der sich nicht meldet.
         if docker exec "$CONTAINER" node dist/admin/anbinden.js "$HOST_ID" > "$ARBEIT/beilage" </dev/null \
           && docker exec "$CONTAINER" wget -q -T 20 -O - http://127.0.0.1:8091/agent/install > "$ARBEIT/agent-install.sh" </dev/null \
-          && HOST_ID="$HOST_ID" HOST_NAME="$NAME" HUB_ADRESSE="$ADRESSE" MAXSEDO_UPDATE_OK=1 MAXSEDO_BEILAGE="$ARBEIT/beilage" bash "$ARBEIT/agent-install.sh" </dev/null; then
+          && HOST_ID="$HOST_ID" HOST_NAME="$NAME" HUB_ADRESSE="$AGENT_ADRESSE" MAXSEDO_UPDATE_OK=1 MAXSEDO_BEILAGE="$ARBEIT/beilage" bash "$ARBEIT/agent-install.sh" </dev/null; then
           ANGEBUNDEN="angebunden als $HOST_ID"
         else
           GRUND="das Anbinden ist gescheitert (Meldung oben)"
@@ -322,7 +365,7 @@ MAXSEDO_COMPOSE
     *)
       sag "  Konto:          unbekannt (der Hub hat nicht geantwortet). Gibt es noch keines, steht der Einmal-Code im Log: docker logs $CONTAINER" ;;
   esac
-  sag "  Über https:     https://$ADRESSE - dafür die CA des Hubs auf dem Gerät installieren (https://$ADRESSE/agent/ca.crt)"
+  sag "  Über https:     https://$AGENT_ADRESSE - dafür die CA des Hubs auf dem Gerät installieren (https://$AGENT_ADRESSE/agent/ca.crt)"
   sag "  CA, SHA-256:    ${ABDRUCK:-nicht lesbar}"
   sag "  Die Adresse $ADRESSE muss diesem Rechner bleiben (im Router fest vergeben)."
   if [ -n "$GRUND" ]; then

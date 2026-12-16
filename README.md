@@ -1,8 +1,9 @@
 # maxsedo
 
 Ein Panel für die eigenen Server: Hosts, Container, Images, Netze, Pakete, virtuelle Maschinen und
-Hardware an einer Stelle sehen und steuern. Ein **Hub** (ein Container mit Oberfläche und
-Datenbank) und ein **Agent** je angebundenem Host (ein systemd-Dienst).
+Hardware an einer Stelle sehen und steuern, und Hosts und Container sichern (Backup mit restic). Ein **Hub** (ein Container mit Oberfläche und
+Datenbank) und ein **Agent** je angebundenem Host (ein systemd-Dienst unter Linux, ein
+Windows-Dienst auf Windows Server).
 
 ## Installieren
 
@@ -18,13 +19,13 @@ es im Einzelnen tut, steht in seinem Kopf ([install.sh](install.sh)); jeder Schr
 alles Weitere in der [Anleitung](installation.md).
 
 maxsedo steuert jeden angebundenen Host als root. Es gehört ins eigene Netz, nie ins Internet
-([Anleitung, Sicherheit](installation.md#4-sicherheit)).
+([Anleitung, Sicherheit](installation.md#5-sicherheit)).
 
 ## Dateien
 
 | Datei | Inhalt |
 |---|---|
-| [installation.md](installation.md) | Anleitung: installieren, Hosts anbinden, aktualisieren, sichern, entfernen |
+| [installation.md](installation.md) | Anleitung: installieren, Hosts anbinden, Backup, aktualisieren, sichern, entfernen |
 | [changelog.md](changelog.md) | was sich je Version ändert |
 | [install.sh](install.sh) | das Installskript |
 | [compose.yml](compose.yml) | die Compose-Datei des Hubs |
