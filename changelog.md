@@ -4,6 +4,22 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 10.2.0 — 16.12.2026 · Agent 10.1.8
+
+### Hub
+- **Eine eigene Adresse im LAN über macvlan:** mit `HUB_WEITERE_ADRESSEN` nennt das Zertifikat des
+  Hubs auch die Adresse im internen Netz, über die der eigene Rechner ihn erreicht, und erneuert sich
+  weiter selbst ([installation.md](installation.md), „Netz“).
+
+### Backup
+- **Die einheitliche Kopie von SQLite-Datenbanken gelingt wieder.** Seit 9.6 brach sie mit einem
+  Fehler ab; ein Plan mit dieser Wahl sicherte die Datenbank nicht.
+
+### Aktualisieren
+Erst den Hub, dann jeden Agenten auf 10.1.8 („Agent Update“) — die Behebung im Backup steckt im
+Agenten. Die Datenbank bleibt, wie sie ist: zurück auf 10.1.0 geht es über den Tag
+(Abschnitt 4, „Zurück zu einer früheren Version“).
+
 ## 10.1.0 — 14.12.2026 · Agent 10.1.7
 
 ### Alarme

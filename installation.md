@@ -279,10 +279,52 @@ sudo docker exec maxsedo-hub openssl x509 -in /app/env/tls/ca.crt -noout -finger
 
 ### Netz
 Der Hub läuft mit Port-Mapping (`compose.yml`): `HUB_HOST` ist die Adresse des Rechners. Eine
-feste Adresse und MAC im Docker-Netz gehen über `compose.override.yml` (oben). Eine eigene Adresse
-im LAN über macvlan unterstützt die Einrichtung nicht: ein Rechner erreicht seine eigenen
-macvlan-Container nicht, der Hub also weder den Agenten noch per SSH den eigenen Rechner, und das
-Zertifikat nennt nur `HUB_HOST`. Soll der Hub eine eigene Adresse haben, bekommt er eine eigene VM.
+feste Adresse und MAC im Docker-Netz gehen über `compose.override.yml` (oben).
+
+**Eine eigene Adresse im LAN (macvlan, ab 10.2).** Ein Rechner erreicht seine eigenen
+macvlan-Container nicht. Der Hub hängt darum an zwei Netzen: am macvlan mit seiner Adresse im LAN
+(`HUB_HOST`) und an einem internen Netz, über das nur der eigene Rechner ihn erreicht — dessen
+Agent und, für **Reparieren**, SSH des Hubs zu ihm. Die Adresse im internen Netz steht in
+`HUB_WEITERE_ADRESSEN` (mehrere durch Komma getrennt); das Zertifikat des Hubs nennt sie neben
+`HUB_HOST` und erneuert sich weiter selbst. Das macvlan (im Beispiel `pub_net`) muss es schon geben.
+Adressen und MAC sind Beispiele aus den Bereichen für Dokumentation: einsetzen, was im eigenen LAN
+frei ist, und für das interne Netz ein freies privates Netz:
+
+```yaml
+# /srv/docker/maxsedo/compose.override.yml
+services:
+  hub:
+    ports: !reset []
+    environment:
+      HUB_WEITERE_ADRESSEN: 198.51.100.2
+    networks:
+      pub_net:
+        ipv4_address: 192.0.2.193
+        mac_address: "02:00:c0:00:02:c1"
+      agent_netz:
+        ipv4_address: 198.51.100.2
+
+networks:
+  pub_net:
+    external: true
+  agent_netz:
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.51.100.0/24
+```
+
+Dann in der `.env` `HUB_HOST=192.0.2.193` setzen und `sudo docker compose up -d`: der Hub stellt
+sein Zertifikat mit derselben CA neu aus, die Oberfläche liegt unter `http://192.0.2.193:8091`.
+Der Agent des eigenen Rechners spricht danach über die interne Adresse:
+
+```bash
+sudo sed -i 's#^HUB_URL=.*#HUB_URL=wss://198.51.100.2/ws#' /etc/maxsedo-agent.env
+sudo systemctl restart maxsedo-agent
+```
+
+Am besten vor jedem weiteren Host umstellen: ein Host, der vorher angebunden wurde, kennt noch die
+bisherige Adresse und bekommt dieselbe Änderung mit `wss://192.0.2.193/ws`.
 
 ### Verbindungen des Hubs nach außen
 Für den Reiter „Abhängigkeiten" eines Containers fragt der Hub über HTTPS die öffentlichen
