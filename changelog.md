@@ -4,6 +4,534 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 10.12.3 — 20.12.2026 · Agent 10.12.3
+
+Wer Windows-Hosts sichert, braucht diese Version auf Hub und Agenten.
+
+### Behoben
+- **Windows: jeder Stand mit einem Benutzerprofil hieß „lückenhaft“.** In jedem Profil führt Windows
+  den Ordner `AppData\Local\Microsoft\WindowsApps` mit Verknüpfungen ohne Inhalt (`winget.exe`,
+  `wt.exe`, `python.exe`), die sich nicht sichern lassen. Der Lauf nannte sie „nicht lesbar“, der
+  Stand zählte als unvollständig, die Aufbewahrung ruhte in jedem Lauf (alte Stände wurden nie
+  aufgeräumt), und Benachrichtigung und Ping meldeten jedes Mal einen Fehler. Betroffen: der ganze
+  Host und jeder Plan, der `C:\Users` oder ein Profil umfasst. maxsedo lässt den Ordner jetzt aus;
+  Daten gehen dabei keine verloren. Nach dem Update räumt der nächste Lauf nach der Aufbewahrung
+  auf.
+- **„Genau auf den Stand“ mit einem Ausschluss über mehrere Ebenen** (etwa `daten/tmp`, ohne
+  führenden Strich): wurde ein Ordner zurückgeholt, der mitten in diesem Muster liegt (hier
+  `…/daten`), löschte „genau“ darin, was beim Sichern ausgelassen war (`…/daten/tmp`). Die Vorschau
+  zeigte diese Dateien vorher in der Löschliste. Jetzt bleiben sie stehen. Nicht betroffen:
+  Ausschlüsse mit einer Ebene (`*.tmp`, `cache`) und mit vollem Pfad.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; beide Fehler behebt der Agent 10.12.3.
+- Die Datenbank ändert sich nicht: ein Hub 10.12.2 öffnet sie.
+
+## 10.12.2 — 20.12.2026 · Agent 10.12.2
+
+Zweiter Nachtrag zur Abnahme der Datensicherung. Wer Container mit Volumes auf NFS oder SMB
+„gestoppt“ sichert, braucht diese Version auf Hub und Agenten — und danach eine neue Sicherung.
+
+### Behoben
+- **Container „gestoppt“ sichern mit Volumes auf NFS, SMB/CIFS oder einem Blockgerät:** solche
+  Volumes hängt Docker nur ein, solange ein Container sie benutzt. Nach dem Stoppen las maxsedo
+  darum einen leeren Ordner — der Stand enthielt das Volume leer, der Lauf hieß trotzdem „fertig“.
+  Beim Zurückholen an den Ursprung landeten die Dateien aus demselben Grund neben dem Volume statt
+  darin. maxsedo hält solche Volumes jetzt für die Dauer des Laufs fest. **Stände solcher Container
+  aus früheren Versionen bitte prüfen** (Stände → Inhalt durchsehen) und einmal neu sichern.
+  Nicht betroffen: gewöhnliche Volumes, eingebundene Ordner und die Arten „laufend“ und
+  „angehalten“.
+- **Ein Container mit einem Klick zurückholen** scheiterte, wenn das Netz seines Compose-Projekts
+  am Host fehlte (etwa nach `docker compose down`). Compose legt es jetzt beim Zurückholen selbst
+  an.
+- **Systemabbild eines Windows-Hosts holen** endete mit „gescheitert“, obwohl das Abbild
+  vollständig im Ordner lag. Es endet jetzt mit „fertig“.
+- **Zurückholen:** ließ sich eine Datei nicht schreiben (etwa weil ein Programm sie geöffnet hält),
+  nannte die Meldung zu viele („3 Dateien“ statt einer). Die Zahl stimmt jetzt.
+- **Logs eines Windows-Hosts** zeigten bis zu doppelt so viele Zeilen wie gewählt.
+- **Windows-Agent:** im Journal des Dienstes stand bei jedem Schreiben eine Zeile „Verzeichnis
+  nicht festgeschrieben“. Sie war kein Fehler und entfällt.
+- **Totmannschalter:** fehlt dem Hub der Schlüssel der Zugangsdaten, nennt die Oberfläche jetzt
+  den Grund statt „Interner Fehler“.
+- **Windows ohne Schattenkopie:** konnte Windows für eine Sicherung keine Schattenkopie anlegen,
+  hieß es in Benachrichtigung und Ping „1 Datei war nicht lesbar — sie fehlt im Stand“, und der Lauf
+  riet, sie im Plan auszuschließen. Es fehlt dann aber keine Datei: Lauf, Benachrichtigung und Ping
+  sagen jetzt „ohne Schattenkopie gelesen“ und nennen den Dienst, der zu prüfen ist. Die Übersicht
+  der Oberfläche zählt einen solchen Stand weiter als „eine Datei war nicht lesbar“; den Grund
+  nennt das Protokoll des Laufs.
+- **Benachrichtigungen per E-Mail:** scheiterte „Test senden“ am Netz oder am Zertifikat des
+  Mail-Servers, stand dort nur „ESOCKET“. Der Kanal nennt jetzt den Grund, etwa `ECONNREFUSED`
+  (niemand lauscht an der Adresse) oder `UNABLE_TO_VERIFY_LEAF_SIGNATURE` (dem Zertifikat traut der
+  Hub nicht).
+
+### Neu in der Anleitung
+- [Ein Windows-Host auf leere oder neue Hardware](installation.md): Schritt für Schritt vom Stand
+  bis zum gestarteten Windows, samt dem Hinweis zu Secure Boot.
+- Was für Volumes auf NFS und SMB beim Sichern und Zurückholen gilt.
+- Was geschieht, wenn Windows keine Schattenkopie anlegt (Abschnitt „Windows-Hosts“ der
+  Datensicherung).
+- E-Mail an einen Mail-Server mit dem Zertifikat einer eigenen Zertifizierungsstelle
+  (`NODE_EXTRA_CA_CERTS` in der `compose.override.yml`).
+- Windows Server 2019 und 2022 sind jetzt ebenfalls gemessen. Am Terminal von Windows Server 2019
+  kommt ein eingegebenes „€“ nicht an (PSReadLine 2.0.0 von Windows); die Anleitung nennt den Ausweg.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; die Fehler am Host behebt der Agent 10.12.2.
+- Die Datenbank ändert sich nicht: ein Hub 10.12.1 öffnet sie.
+
+## 10.12.1 — 19.12.2026 · Agent 10.12.1
+
+Nachtrag zur Abnahme der Datensicherung. Wer Hyper-V-VMs sichert oder den Speicher eines
+Windows-Hosts über maxsedo verwaltet, braucht diese Version auf Hub und Agenten.
+
+### Behoben
+- **Hyper-V-VM an den Ursprung zurückholen** scheiterte bei jeder VM, deren Konfiguration im
+  Standardordner von Hyper-V liegt („a virtual machine with the same identifier already exists“);
+  die VM war danach nicht mehr angemeldet, ihre Platte unverändert. Es geht jetzt, und scheitert
+  es doch, steht die VM danach wieder da wie vor dem Zurückholen. Wer nach einem solchen Versuch
+  eine VM vermisst: ihre Konfiguration liegt in einem Ordner `.maxsedo-rueckweg-…` neben der
+  Platte. In einer PowerShell als Administrator meldet
+  `Import-VM -Path '<Ordner>\Virtual Machines\<Kennung>.vmcx' -Register` sie wieder an.
+- **Windows: Speicher eines Hosts ändern** (Datenträger initialisieren, Partition anlegen,
+  formatieren, Speicherpool, Freigabe) brach seit 9.5 sofort mit „spawn ENAMETOOLONG“ ab; nichts
+  wurde dabei verändert. Die Befehle des Agenten an Windows gehen jetzt auf einem Weg, der keine
+  Grenze für ihre Länge hat.
+- **Reste eines gescheiterten Imports:** nach einem abgebrochenen Zurückholen oder einer
+  abgebrochenen Migration konnte Hyper-V einen angefangenen Import behalten, den der Manager nicht
+  zeigt und der den nächsten Versuch störte. maxsedo räumt ihn jetzt selbst.
+- **Prüfung der Daten:** sichern zwei Pläne eines Hosts auf dasselbe Ziel, einer mit wöchentlicher
+  und einer mit monatlicher Prüfung, lief die monatliche (die auch Daten liest) nie. Sie läuft
+  jetzt nach ihrer eigenen Frist.
+- **Windows: Neustart des Agenten während einer Sicherung** (etwa bei einem Agent-Update): der
+  abgebrochene Lauf des Zeitplans wird jetzt nach wenigen Minuten nachgeholt wie unter Linux,
+  statt bis zum nächsten Termin zu warten.
+- **Schlüssel erneuern:** ein alter Schlüssel, der sich nicht gleich entfernen ließ, wird in jedem
+  Fall bei der nächsten Erneuerung entfernt.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; die Fehler unter Windows behebt der Agent 10.12.1.
+- Die Datenbank ändert sich nicht: ein Hub 10.12.0 öffnet sie.
+
+## 10.12.0 — 19.12.2026 · Agent 10.12.0
+
+Die Datensicherung nach einer Abnahme mit allen Zielen, Umfängen und Störfällen an echten Hosts:
+behoben ist, was dabei auffiel. Wer sichert, sollte Hub und Agenten aktualisieren.
+
+### Behoben
+- **„Genau auf den Stand“** ließ sich seit 9.6 über die Oberfläche nicht starten (Vorschau und
+  Lauf endeten mit 400). Es geht wieder.
+- **Ein Container mit einem Klick** in seine bestehenden Volumes überschrieb nur: Dateien, die
+  nach dem Stand entstanden waren, blieben liegen — eine Datenbank startete danach mit alten Daten
+  und neueren Journalen nicht mehr. Seine Volumes und die Ordner, die er aus seinem Projektordner
+  beschreibbar einbindet, kommen jetzt genau auf den Stand zurück — aber nur, wo der Stand die
+  Daten belegt ganz trägt und sie dem Container allein gehören; sonst wird nur überschrieben, und
+  der Lauf nennt je Pfad den Grund (Anleitung, „Zurückholen“). Daten anderer Container bleiben
+  unberührt, und der Lauf prüft, ob der Container danach läuft.
+- **Aufbewahrung bei lückenhaften Ständen:** ließ sich eine Datei nicht lesen (etwa an einer Platte
+  mit Lesefehlern), verdrängten die Stände ohne sie nach und nach die Stände, die sie noch trugen.
+  Die Aufbewahrung ruht jetzt, solange ein Stand nicht vollständig ist, und die Benachrichtigung
+  zum Lauf sagt es.
+- **Nicht eingehängter Datenträger:** fehlte ein Datenträger aus `/etc/fstab`, sicherte der Lauf
+  den leeren Einhängepunkt und hieß „gelungen“. Er sichert jetzt den Rest und heißt „gescheitert“
+  mit dem Pfad; ebenso ein Stand ohne Dateien nach einem mit Dateien.
+- **Gesperrtes Repository:** nach einem hart beendeten Lauf nannte „Prüfen“ das Repository „nicht
+  in Ordnung“. Verwaiste Sperren räumt jetzt jeder Lauf; hält ein laufender Vorgang die Sperre,
+  sagt es die Meldung.
+- **Zweite Kopie (3-2-1):** scheiterte die Aufbewahrung am ersten Ziel, blieb die Kopie aus. Sie
+  folgt jetzt trotzdem. Das Repository der Kopie wurde nie nach Zeitplan geprüft; es wird jetzt im
+  Takt des Plans mitgeprüft.
+- **Amazon S3:** ein Ziel, dessen Endpunkt mit `http://` eingetragen war, sprach den Speicher
+  unverschlüsselt an. Endpunkte von Amazon gehen jetzt immer über https, auch bei bestehenden
+  Zielen.
+- **Datenbank-Dumps:** ein Container mit dem Image einer Datenbank, in dem kein Server läuft (ein
+  Client, ein einmaliger Auftrag), ließ den Lauf scheitern; Redis ohne Passwort ließ sich nicht
+  dumpen. Beides behoben.
+- **Dünn besetzte Dateien** (Abbilder von Platten) kamen voll belegt zurück und konnten das Ziel
+  füllen. Sie kommen dünn zurück, auch bei der Rettung eines ganzen Hosts.
+- **VM als neue VM:** sie bekam immer neue MAC-Adressen; ein Gast, der sein Netz an die MAC bindet
+  (cloud-init), stand ohne Netz da. Die Adressen des Originals bleiben, wenn sie auf dem Host frei
+  sind.
+- **VM an den Ursprung:** wird die VM gestartet, während ihre Platten geholt werden, tauscht der
+  Lauf nichts mehr.
+- **„Genau auf den Stand“ aus einem Stand mit Lücken** hätte am Host gelöscht, was dem Stand
+  fehlt. Der Hub weist es ab; ohne „genau“ geht das Zurückholen.
+- **Rettung auf andere Hardware (Linux):** band die Netzkonfiguration das Netz an die MAC der
+  alten Karte, blieb der Host nach der Rettung ohne Netz. Die Rettung passt die Adresse an, wenn es
+  eindeutig ist (Anleitung, „Ein Host auf leere oder neue Hardware“). Eine Swap-Datei kam mit
+  Löchern zurück, und das System startete ohne Swap; die Rettung schreibt sie aus.
+- **Ein Lauf an einem ausgefallenen Host** blieb für immer „läuft“ und hielt sein Repository
+  belegt — auch für das Zurückholen über einen anderen Host. „Abbrechen“ schließt ihn jetzt, und
+  nach einer Stunde ohne Lebenszeichen des Hosts gilt er als abgebrochen. Lief er dort doch zu
+  Ende, trägt er nach dem Verbinden sein wirkliches Ergebnis.
+- **Ein Lauf nach Zeitplan, der nicht beginnen konnte** (Ziel gelöscht, Zugang nicht lesbar),
+  verstrich still. Er steht jetzt als gescheiterter Lauf mit Grund da und wird gemeldet.
+- **Festgehaltene Stände:** nach „Festhalten“ führte „Rettung“ am Lauf eines Systemabbilds zu
+  einer Kennung, die es nicht mehr gab.
+- **Schlüssel erneuern:** endete der Agent genau währenddessen hart, blieb eine Datei mit dem
+  neuen Passwort (nur für root lesbar) auf dem Host liegen. Der nächste Start entfernt sie.
+
+### Geändert
+- **Scheitert ein Lauf an restic,** nennt seine Meldung den Grund (etwa „no space left on
+  device“ bei einem vollen Ziel), nicht nur den Code.
+- **Zurückholen mit Teilerfolg:** lassen sich einzelne Dateien nicht zurückholen, nennt der Lauf
+  ihre Zahl und dass alles andere zurück ist.
+- **Notfall-Kit:** trägt bei SFTP den bestätigten Schlüssel des Servers als Zeile für
+  `known_hosts` und nennt, was zum Öffnen nötig ist; ein Ziel, das sich nicht lesen lässt, nimmt den
+  anderen ihr Kit nicht.
+- **Antwortet das Ziel zwischendurch nicht,** sagt eine Zeile des Laufs, dass restic von selbst
+  wiederholt und der Lauf weitergeht.
+- **Wochenbericht:** Zeiten in der Zeitzone des Hubs (`TZ`).
+- **Anleitung:** neu sind der Umfang „Virtuelle Maschinen“ und das Zurückholen einer VM, die
+  Rettung eines Hosts auf leere oder neue Hardware in Schritten, „Ein beschädigtes Repository“ und
+  die Grenzen unter Windows.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; die Fehler im Sichern und Zurückholen behebt der Agent 10.12.0.
+- Ein Systemabbild trägt den Agenten seines Stands im Rettungsmedium: nach dem Aktualisieren ein
+  neues Systemabbild sichern, damit die Rettung die Korrekturen mitbringt.
+- Ein Plan, der einen Datenträger aus `/etc/fstab` sichert, der mit Absicht nicht eingehängt ist:
+  den Eintrag mit `noauto` versehen oder den Pfad im Plan ausschließen — sonst heißt der Lauf
+  „gescheitert“.
+- Die Datenbank ändert sich nicht: ein Hub 10.11.0 öffnet sie.
+
+
+## 10.11.0 — 19.12.2026 · Agent 10.11.0
+
+An der Oberfläche und am Verhalten der Sicherung ändert sich nichts.
+
+### Neu
+- **Datensicherung von der Kommandozeile des Hubs:** `docker exec -i maxsedo-hub node
+  dist/admin/backup.js ruf <name>` führt jeden Weg der Datensicherung aus, den die Oberfläche
+  kennt — Stände lesen, zurückholen, prüfen, vergessen —, mit der Eingabe als JSON über die
+  Standardeingabe und denselben Prüfungen.
+
+
+## 10.10.0 — 19.12.2026 · Agent 10.10.0
+
+### Geändert
+- **Cloud-Speicher mit Anleitung:** „Ziel anlegen“ führt bei Google Drive, OneDrive, Amazon S3 und
+  Backblaze B2 in nummerierten Schritten durch das, was einmal beim Anbieter einzurichten ist, je
+  mit dem Link auf die Seite dort. Bei Amazon steht die Richtlinie für den Bucket zum Kopieren
+  dabei. Dieselben Schritte stehen in der [Anleitung](installation.md), Abschnitt 3.
+- **OneDrive:** das Feld heißt „Anwendungs-ID (Client)“, wie Microsoft es nennt. Ein
+  Client-Geheimnis fragt maxsedo nicht mehr: die App wird mit der Plattform „Mobile und Desktop“
+  registriert und braucht keines. Gemessen ist OneDrive am 19.12.2026 mit einer eigenen App
+  (Anmeldung und eine Sicherung in das OneDrive einer Organisation).
+- **Amazon S3:** die Felder heißen „Zugriffsschlüssel“ und „Geheimer Zugriffsschlüssel“, wie in der
+  AWS-Konsole.
+
+### Entfernt
+- **Die Anmeldung über `rclone authorize`** bei Google Drive und OneDrive. Angemeldet wird mit der
+  eigenen App; rclone schaltet seine App für Google Drive im Lauf des Jahres 2026 ab. Die Route
+  `POST /api/backup/ziele/anmeldung/token` der API gibt es nicht mehr.
+
+### Aktualisieren
+- Ein Ziel, das über `rclone authorize` angemeldet ist, sichert weiter. Eine neue Anmeldung (das
+  Ziel bearbeiten) geht mit einer eigenen App nach den Schritten im Dialog.
+- Ein OneDrive-Ziel mit der Plattform „Web“ und Client-Geheimnis sichert weiter, solange das
+  Geheimnis gilt. Für eine neue Anmeldung tragen Sie an der App bei Microsoft die Plattform „Mobile
+  und Desktop“ mit der Umleitungs-URI `http://localhost:53682/` nach.
+- Sonst nichts zu tun: der Agent ist bis auf die Nummer unverändert, das Schema der Datenbank
+  auch; eine Rückkehr zu 10.9.0 ist möglich.
+
+
+## 10.9.0 — 18.12.2026 · Agent 10.9.0
+
+### Neu
+- **OneDrive steht wieder unter „Ziel anlegen“.** Die Anmeldung bei Microsoft geht ohne eigene
+  App: die Oberfläche zeigt den Befehl `rclone authorize "onedrive"` für einen Rechner mit
+  Browser, und die ausgegebene Zeile fügen Sie ein. Wer eine eigene App verwenden will, findet
+  die fünf Schritte im Dialog und in der [Anleitung](installation.md), Abschnitt 3. An einem
+  echten Microsoft-Konto ist OneDrive noch nicht gemessen.
+
+### Behoben
+- **Eine falsche Client-ID bei OneDrive** — etwa der „Wert“ oder die „Geheime ID“ eines
+  Geheimnisses statt der „Anwendungs-ID (Client)“ — erkennt maxsedo jetzt an der Form und sagt
+  es, bevor die Anmeldung bei Microsoft beginnt. Bisher scheiterte sie dort ohne erkennbaren Grund.
+
+### Aktualisieren
+- Nichts zu tun: der Agent ist bis auf die Nummer unverändert, das Schema der Datenbank auch;
+  eine Rückkehr zu 10.8.1 ist möglich.
+
+
+## 10.8.1 — 18.12.2026 · Agent 10.8.1
+
+### Geändert
+- **Google Drive mit eigener App:** der Dialog „Anmeldung bei Google“ führt jetzt in fünf Schritten
+  durch die Google Cloud Console. Neu ist der Schritt „Datenzugriff“: wählen Sie dort nur den
+  Bereich `.../auth/drive.file`. Mit weiteren, vertraulichen Bereichen verlangt Google eine
+  Überprüfung der App, und im Status „Test“ endet die Anmeldung nach sieben Tagen. Die Schritte
+  stehen auch in der [Anleitung](installation.md), Abschnitt 3.
+- **„Token aus rclone authorize“ bei Google:** rclone hat angekündigt, seine eigene App im Lauf des
+  Jahres 2026 abzuschalten; der Dialog sagt es. Ein Ziel, das so angemeldet ist, melden Sie dann
+  mit einer eigenen App neu an.
+
+### Aktualisieren
+- Nichts zu tun: der Agent ist bis auf die Nummer unverändert, das Schema der Datenbank auch;
+  eine Rückkehr zu 10.8.0 ist möglich.
+
+
+## 10.8.0 — 18.12.2026 · Agent 10.8.0
+
+### Behoben
+- **Remote-Desktop eines Windows-Hosts und die Konsole einer Hyper-V-VM** öffneten nicht: nach
+  „Verbinden“ stand „Failed to fetch“. Beide verbinden wieder.
+- **Die VNC-Konsole verbindet von selbst neu,** wenn die Verbindung abreißt — nach einem Neustart
+  von maxsedo, wenn der Agent kurz getrennt war oder die VM neu startet. Bisher blieb sie
+  „getrennt“ stehen, bis Sie „Neu verbinden“ drückten.
+
+### Neu
+- **Backup-Ziele als Profile:** SMB, SFTP, restic-REST-Server, Datenträger, Amazon (AWS) S3, Google
+  Drive und Backblaze B2, je mit Symbol. Bei Amazon wählen Sie die Region, bei Backblaze tragen Sie
+  Schlüssel-ID und Anwendungsschlüssel ein; Bucket und Ordner wählen Sie bei beiden am verbundenen
+  Speicher aus. Die Liste der Ziele nennt das Profil, womit sich das Ziel anmeldet (etwa „Benutzer
+  und Passwort“ oder „API-Schlüssel“) und ob es mit einem Passwort verschlüsselt ist.
+- **Verschlüsselung mit Passwort ist freiwillig** und zunächst aus. Ohne Passwort sind die
+  Sicherungen nicht geschützt: wer Zugriff auf den Speicher hat, kann sie lesen. Für Speicher, auf
+  die außer Ihnen noch jemand zugreifen kann — etwa in der Cloud —, setzen Sie den Haken und
+  vergeben ein Passwort. Der Plan „Der Hub selbst“ verlangt ein Ziel mit Passwort.
+- **Systemabbild unter Linux:** Relax-and-Recover (ReaR) und, auf einem Host mit UEFI, efibootmgr
+  stehen jetzt unter **Software → maxsedo auf diesem Host** und lassen sich dort installieren.
+  „Plan anlegen“ sagt beim Systemabbild, was auf dem Host fehlt, und führt dorthin. Unter Debian
+  13 nimmt maxsedo ReaR 2.9 aus `trixie-backports`, wenn der Host diese Paketquelle führt; fehlt
+  sie, sagt es der Lauf, und ReaR bleibt „zu alt“, bis die Quelle eingetragen ist. Beim Anbinden
+  eines Hosts kommen beide nicht mit.
+- **VNC-Konsole am Host:** Ein Host, der als VM auf einem angebundenen Hypervisor läuft, hat den
+  Reiter „VNC-Konsole“ (unter Hyper-V „Konsole“) — auch während eines Neustarts, wenn sein Agent
+  nicht antwortet. Von der Seite einer VM, deren Windows als Host angebunden ist, führt
+  „Remote-Desktop“ direkt dorthin.
+
+### Geändert
+- **Nicht mehr zur Wahl** stehen WebDAV, OneDrive, S3 bei anderen Anbietern und „Anderer
+  Cloud-Speicher“. Ziele, die Sie so angelegt haben, bleiben, sichern weiter und lassen sich
+  bearbeiten.
+- „Datenträger am Host“ heißt „Datenträger“, „S3-Speicher“ heißt „Amazon (AWS) S3“.
+
+### Aktualisieren
+- Erst den Hub, dann die Agenten aktualisieren (**Hosts → Agent Update**): die Auswahl von Bucket
+  und Ordner bei Backblaze braucht Agent 10.8.
+- Bestehende Ziele behalten ihr Passwort; ein Ziel wechselt nicht zwischen „mit“ und „ohne“
+  Passwort, sobald Sicherungen darauf liegen — dafür ein neues Ziel anlegen.
+- Das Schema der Datenbank ist unverändert; eine Rückkehr zu 10.7.0 ist möglich. Ein Ziel ohne
+  Passwort ist mit 10.7.0 nicht gemessen.
+
+
+## 10.7.0 — 18.12.2026 · Agent 10.7.0
+
+### Neu
+- **SFTP-Ziel mit Benutzer und Passwort:** Manche Server nehmen keinen Schlüssel von maxsedo an —
+  etwa ein QNAP, dessen SFTP-Sitzung nicht im Heimatordner des Benutzers beginnt. „Ziel anlegen“
+  richtet ein solches Ziel jetzt von sich aus mit Benutzer und Passwort ein und sagt es. Das
+  Passwort wird dann verschlüsselt am Ziel gespeichert und geht für jede Sicherung an den Host, der
+  sichert; der Fingerabdruck des Servers wird weiter bei jeder Verbindung geprüft. Wo der Server
+  den Schlüssel annimmt, bleibt alles wie bisher: das Passwort wird nicht gespeichert.
+
+### Geändert
+- **Erreicht maxsedo den Server nicht selbst,** zeigt der Dialog bei einem neuen Ziel nicht mehr
+  zuerst die Zeile zum Eintragen von Hand, sondern verbindet über den Host mit Benutzer und
+  Passwort. Die Zeile gibt es weiter über „Stattdessen einen Schlüssel von Hand eintragen“.
+- **Ein bestehendes Ziel mit Schlüssel** bleibt beim Schlüssel; „Dauerhaft mit Benutzer und
+  Passwort anmelden“ ist dort eine ausdrückliche Wahl.
+
+### Aktualisieren
+- Erst den Hub, dann die Agenten aktualisieren (**Hosts → Agent Update**): ein SFTP-Ziel mit
+  Benutzer und Passwort braucht Agent 10.7; ein älterer Agent bekommt es nicht und sagt warum.
+- Bestehende Ziele und Pläne bleiben unverändert, das Schema der Datenbank auch. Nach einer
+  Rückkehr zu 10.6.0 lässt sich ein Ziel mit Benutzer und Passwort dort nicht benutzen.
+
+
+## 10.6.0 — 18.12.2026 · Agent 10.6.0
+
+### Neu
+- **Backup-Ziel anlegen, geführt in fünf Schritten:** Speicher wählen, verbinden, Ordner auswählen,
+  Verschlüsselung, prüfen. maxsedo verbindet sich zuerst mit dem Speicher; danach wählen Sie den
+  Ordner aus, statt ihn einzutippen. Nach dem Anlegen wird das Ziel gleich geprüft, und „Plan
+  anlegen“ führt weiter.
+- **SFTP ohne Handarbeit:** Server, Benutzer und einmal das Passwort genügen. Nach dem bestätigten
+  Fingerabdruck des Servers trägt maxsedo seinen Schlüssel selbst am Server ein (angehängt an
+  `~/.ssh/authorized_keys`); das Passwort wird nicht gespeichert. Diese eine Anmeldung kommt vom
+  Rechner, auf dem maxsedo läuft. Wer kein Passwort eingeben will oder kann, bekommt die Zeile wie
+  bisher zum Eintragen.
+- **Backup-Plan anlegen, geführt in fünf Schritten:** Umfang, Ziel, Zeitplan, Aufbewahrung, prüfen.
+  Jeder Umfang sagt, was im Notfall damit zurückzuholen ist; der Zeitplan sagt, ob Host und
+  Container während der Sicherung weiterlaufen; die Aufbewahrung ist eine Wahl (Standard, Kurz,
+  Lang, Alles behalten, Eigene) mit einem Satz, was bleibt. Auf Wunsch läuft die erste Sicherung
+  gleich nach dem Anlegen.
+- **Ziele im Reiter „Backup“ eines Hosts:** ansehen, anlegen und bearbeiten geht auch dort.
+
+### Geändert
+- **Vorlagen für Ziele und Pläne entfallen.** Die Abläufe haben stattdessen Vorgaben; was je
+  Anbieter am Speicher einzurichten ist, steht in [installation.md](installation.md), „Ziele“.
+  Bestehende Ziele und Pläne bleiben unverändert.
+- **„Verbindung über“ entfällt:** maxsedo wählt selbst, welcher Host den Speicher prüft. Scheitert
+  die Verbindung, lässt sich ein anderer Host wählen.
+- **„Wer bewahrt auf?“ heißt „Alte Sicherungen entfernen“** und steht mit der Bandbreite unter
+  „Erweitert“. Die Bandbreite ist ein Zahlenfeld; leer heißt unbegrenzt.
+- **Der Reiter „Stände“ heißt „Wiederherstellen“** und erklärt, was ein Stand ist.
+- **Probe eines S3-Ziels:** antwortet der Speicher nicht, nennt die Meldung auch einen abgewiesenen
+  Zugangsschlüssel als möglichen Grund.
+- **Der Agent trägt ab jetzt die Versionsnummer des Hubs.** Jede Version bringt ein „Agent Update“
+  mit.
+
+### Behoben
+- **Diagnose:** der Zähler „bindung: Sitzung ohne passenden Wert abgewiesen“ stieg bei jedem Laden
+  der Oberfläche. Er zählt jetzt nur noch, wenn ein Sitzungs-Cookie ohne seinen zweiten Wert an der
+  API auftaucht.
+
+### Aktualisieren
+Erst den Hub, dann jeden Agenten auf 10.6.0 („Agent Update“). Die Datenbank bleibt, wie sie ist:
+zurück geht es über den Tag der Version davor (Abschnitt 4, „Zurück zu einer früheren Version“).
+
+## 10.5.1 — 17.12.2026 · Agent 10.4.1
+
+### Behoben
+- **Backup-Ziel durchsehen:** gespeicherte Zugangsdaten eines Ziels gehen beim Durchsuchen nur noch
+  an den Speicher, für den sie gespeichert sind; nennt der Dialog einen anderen Rechner, Port oder
+  Benutzer, geben Sie den Zugang neu ein. Die Zugangsdateien einer Durchsicht nimmt jede Sicherung
+  des Hosts aus.
+- **Rechte:** ein API-Token eines Administrators mit einer Auswahl von Hosts durchsucht, probt und
+  liest Schlüssel nur über seine Hosts.
+- **Auswahl im Dialog:** Ordner, deren Name als Ziel nicht zulässig ist (bei SFTP und S3 etwa mit
+  Leerzeichen oder Umlauten), sind in der Auswahl gesperrt; bei WebDAV lässt sich ein neuer
+  Unterordner auch direkt unter der Adresse anlegen. Fällt der Host unter „Verbindung über“ aus,
+  wechselt der Dialog nicht mehr von selbst auf einen anderen.
+- Beide neuen Vorgänge stehen im Protokoll als Satz und in der OpenAPI-Beschreibung.
+
+### Aktualisieren
+Erst den Hub, dann jeden Agenten auf 10.4.1 („Agent Update“). Die Datenbank bleibt, wie sie ist:
+zurück geht es über den Tag der Version davor (Abschnitt 4, „Zurück zu einer früheren Version“).
+
+## 10.5.0 — 17.12.2026 · Agent 10.4.0
+
+### Neu
+- **Backup-Ziel: erst verbinden, dann den Ordner wählen.** Im Dialog eines Ziels zeigt
+  „Durchsuchen …“ die Ordner des Speichers über einen Host Ihrer Wahl — bei S3 zuerst die Buckets,
+  bei SMB die Freigaben, bei SFTP und WebDAV die Ordner. Bei SFTP erzeugen Sie den Schlüssel von
+  maxsedo dafür schon vor dem Anlegen ([installation.md](installation.md), „Ziele“). Braucht Agent
+  10.4.
+- **Auswahl statt Pfad:** wo ein Ort auf einem Host gefragt ist — Wiederherstellen, Einhängen,
+  Freigaben, Platten und ISO einer VM, Pool-Ordner, Git-Ordner —, steht „Durchsuchen …“ neben dem
+  Feld. Tippen geht weiter.
+
+### Geändert
+- **Reiter eines Hosts** stehen in Gruppen: Übersicht, dann was läuft (VMs, Container, Projekte,
+  Images, Volumes, Docker-Netze), System, Unterbau (Netz, Speicher, Hardware), Backup, Zugriff.
+- **Einstellungen** in sechs Reitern: Konto · Benutzer & Anmeldung · Benachrichtigungen · Container &
+  Projekte · Hub · Protokoll. Gespeicherte Links mit Anker öffnen den richtigen Reiter.
+- **Seitenleiste** in Gruppen: Infrastruktur, Docker, Betrieb.
+- **Texte** der Oberfläche sind knapper und sachlicher gefasst, deutsch und englisch.
+- Ein Projekt wird nicht mehr „heruntergefahren“: der Befehl heißt „Container entfernen …“.
+
+### Aktualisieren
+Nichts zu tun. Die Agenten nach dem Hub aktualisieren; die Auswahl am Backup-Ziel erscheint je Host
+ab Agent 10.4. Die Datenbank ist unverändert: zurück zu 10.4.0 geht ohne weiteren Schritt.
+
+## 10.4.0 — 17.12.2026 · Agent 10.3.0
+
+### Neu
+- **VM anlegen mit Passwort:** der Benutzer einer VM aus einem Cloud-Image bekommt auf Wunsch ein
+  Passwort — allein oder neben SSH-Schlüsseln. maxsedo speichert es nicht; in die VM geht nur sein
+  Hash. Der Host braucht dafür `openssl`.
+- **Tag `latest`:** die Compose-Datei der Anleitung und das Installskript nennen `latest` — der Tag
+  folgt jeder Version, auch einer neuen Hauptversion. Wer festlegen will, bleibt mit `:10` in der
+  Hauptversion oder mit einem exakten Tag bei einer Version
+  ([installation.md](installation.md), „Bei einer Version bleiben“).
+
+### Behoben
+- **Gespeicherte VMs** (libvirt, „managed save“) gelten nicht mehr als ausgeschaltet: Ändern,
+  Snapshot und Zurücksetzen verlangen erst einen Start; Löschen geht.
+- **Adressen von Windows-VMs** mit Karten wie „Ethernet 2“ erscheinen.
+- **Herunterfahren mit Frist** schaltet auch dann aus, wenn libvirt zwischendurch nicht antwortet.
+- **Startreihenfolge:** endet der Agent mitten in der Reihe, setzt er sie danach fort.
+- **Logs** eines Containers mit sehr vielen kurzen Zeilen beenden den Agenten nicht mehr.
+- **Dienste:** scheitert ein Dienst gleich nach dem Start, oder ändert „Autostart an“ nichts
+  (Unit ohne `[Install]`), sagt es die Meldung.
+- **Agent:** ein Fehler in einem Hintergrund-Lauf beendet ihn nicht mehr; große Antworten und
+  schnelle Ströme trennen die Verbindung zum Hub nicht mehr.
+- **Schutz des Hubs:** sein Container lässt sich auch über den Agenten nicht stoppen, entfernen oder
+  vom Netz trennen. Im XML-Editor einer VM kommen keine neuen Pfade zu Programmen und Dateien des
+  Hosts mehr hinein.
+- **Windows:** die Dienste, die das Netz tragen (BFE, DHCP-Client, NSI), lassen sich nicht mehr
+  stoppen; ein hängender Sammler erholt sich selbst.
+
+### Aktualisieren
+Erst den Hub, dann jeden Agenten auf 10.3.0 („Agent Update“); das Passwort beim Anlegen einer VM
+gibt es erst mit ihm. Die Datenbank bleibt, wie sie ist. Eine bestehende Installation behält den
+Tag `10` in ihrer `compose.yml`; wer `latest` will, ändert dort die Zeile `image:`.
+
+## 10.3.0 — 17.12.2026 · Agent 10.2.0
+
+### Neu
+- **VMs in der Navigation:** die neue Seite „VMs“ zeigt die virtuellen Maschinen aller Hosts in einer
+  Liste — mit dem Host als Spalte, Filtern, Schalten und „VM anlegen“. Der Reiter „VMs“ am Host
+  bleibt.
+- **Gast-Agent:** die Hardware-Seite einer VM zeigt unter „Gast und Firmware“, ob der Kanal zum
+  QEMU-Gast-Agenten fehlt und ob der Gast antwortet. Fehlt der Kanal (etwa bei einer von Hand
+  angelegten VM), trägt „Kanal hinzufügen“ ihn ein; im Gast gehört dazu das Paket
+  `qemu-guest-agent` (Windows: `virtio-win-guest-tools`).
+- **Adresse einer eingebundenen VM:** kennt der Hypervisor die Adresse nicht, zeigt maxsedo die, die
+  der Agent in der VM selbst meldet.
+- **Ruhende VM:** „Fortsetzen“ weckt eine VM, deren Gast in den Standby gegangen ist.
+
+### Behoben
+- **Herunterfahren und Neu starten an Windows-VMs ohne Gast-Agent** wirken beim ersten Klick. Bisher
+  weckte der erste Klick nur den dunklen Bildschirm des Gasts.
+- **Adressen einer VM mit Docker:** die Brücken von Docker im Gast stehen nicht mehr als Adressen
+  der VM da.
+- **Herunterfahren mit Frist** schaltet eine VM nicht mehr hart aus, während ein Klon, ein Snapshot
+  oder eine Sicherung an ihr läuft.
+- **Backup einer laufenden VM:** scheitert das Auftauen der Dateisysteme im Gast, versucht maxsedo es
+  während der Sicherung jede Minute wieder, statt erst nach ihrem Ende.
+- **Anzeige beim Schalten:** bleibt ein Befehl ohne Wirkung, sagt es eine Meldung; „startet neu“
+  hängt nicht mehr an gleich gehenden Uhren von Browser und Host.
+
+### Aktualisieren
+Erst den Hub, dann jeden Agenten auf 10.2.0 („Agent Update“). Die Datenbank bleibt, wie sie ist:
+zurück geht es über den Tag der Version davor (Abschnitt 4, „Zurück zu einer früheren Version“).
+
+## 10.2.3 — 17.12.2026 · Agent 10.1.11
+
+### Windows
+- **Windows-Updates installieren:** ein Fehler beim Lesen des Fortschritts beendet den Vorgang nicht
+  mehr, solange Windows lädt oder installiert; er wird gezählt und am Ende genannt.
+
+### Aktualisieren
+Erst den Hub, dann jeden Windows-Agenten auf 10.1.11 („Agent Update“). Die Datenbank bleibt, wie sie
+ist: zurück geht es über den Tag der Version davor (Abschnitt 4, „Zurück zu einer früheren Version“).
+
+## 10.2.2 — 17.12.2026 · Agent 10.1.10
+
+### Windows
+- **Windows-Updates installieren zeigt den Fortschritt:** je Update steht sein Titel im Vorgang und
+  darunter, wie weit Windows beim Laden und beim Installieren ist. Bisher stand der Vorgang bis zum
+  Ende bei „Installiere …“, auch wenn er arbeitete.
+- **Gut zu wissen:** die Seite „Windows Update“ in den Einstellungen des Servers zeigt die Liste
+  ihrer letzten eigenen Suche. Was maxsedo inzwischen installiert hat, steht dort weiter als
+  verfügbar, bis Windows selbst wieder sucht („Nach Updates suchen“ oder die tägliche Automatik).
+  Maßgeblich ist die Liste in maxsedo.
+
+### Aktualisieren
+Erst den Hub, dann jeden Windows-Agenten auf 10.1.10 („Agent Update“). Die Datenbank bleibt, wie sie
+ist: zurück geht es über den Tag der Version davor (Abschnitt 4, „Zurück zu einer früheren Version“).
+
+## 10.2.1 — 17.12.2026 · Agent 10.1.9
+
+### Windows
+- **„Host entfernen“ an einem Windows-Host entfernt ihn jetzt auch aus der Liste.** Bisher ging der
+  Agent, aber der Host blieb als „offline“ stehen. Ein solcher Eintrag lässt sich in der Oberfläche
+  über „Host entfernen“ löschen.
+
+- **„Uhr synchronisiert“ in der Übersicht eines Windows-Hosts** zeigt jetzt ja oder nein statt
+  „unbekannt“.
+- **Windows-Updates installieren:** steht der Vorgang lange ohne neue Zeile, schreibt er nach 2, 5 und
+  10 Minuten und dann alle zehn, dass er noch läuft. Große Updates brauchen eine halbe Stunde und
+  mehr; bis zum Ende bleibt der Neustart des Hosts gesperrt.
+
+### Aktualisieren
+Erst den Hub, dann jeden Windows-Agenten auf 10.1.9 („Agent Update“) — die Behebung steckt im
+Agenten. Die Datenbank bleibt, wie sie ist: zurück auf 10.2.0 geht es über den Tag
+(Abschnitt 4, „Zurück zu einer früheren Version“).
+
 ## 10.2.0 — 16.12.2026 · Agent 10.1.8
 
 ### Hub

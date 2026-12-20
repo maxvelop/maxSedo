@@ -134,7 +134,7 @@ Sprache des Browsers: der erste Wunsch, der Deutsch oder Englisch nennt, sonst E
 bleiben die Sätze des Protokolls und Meldungen des Hubs, in die ein Wert eingesetzt ist.
 
 ### Konten, Rollen und Anmeldung
-Weitere Konten legt ein Administrator unter **Einstellungen → Benutzer** an, je mit einer Rolle:
+Weitere Konten legt ein Administrator unter **Einstellungen → Benutzer & Anmeldung** an, je mit einer Rolle:
 
 | Rolle | Darf |
 |---|---|
@@ -146,9 +146,9 @@ Weitere Konten legt ein Administrator unter **Einstellungen → Benutzer** an, j
 Was eine Rolle nicht darf, zeigt die Oberfläche nicht an; entschieden wird am Hub.
 
 **Rechte je Host und Gruppe:** ein Konto sieht alle Hosts oder nur eine Auswahl — einzelne Hosts
-und Host-Gruppen, je mit einer Rolle bis zu seiner eigenen (**Einstellungen → Benutzer**, „Hosts“).
-Gruppen legt ein Administrator unter **Einstellungen → Gruppen** an; Tags an einem Host dienen nur
-dem Ordnen und Filtern. Die Auswahl gilt überall: Listen, Live-Daten, Terminal, Backup, Protokoll.
+und Host-Gruppen, je mit einer Rolle bis zu seiner eigenen (**Einstellungen → Benutzer &
+Anmeldung**, „Hosts“). Gruppen legt ein Administrator auf der Seite **Hosts** unter „Weitere
+Aktionen → Gruppen …“ an; Tags an einem Host dienen nur dem Ordnen und Filtern. Die Auswahl gilt überall: Listen, Live-Daten, Terminal, Backup, Protokoll.
 Ein Administrator sieht immer alle Hosts. API-Tokens und Registry-Zugänge lassen sich ebenso auf
 Hosts und Gruppen beschränken.
 
@@ -167,12 +167,12 @@ Hosts und Gruppen beschränken.
   Passkey gilt für den Namen, unter dem er angelegt wurde: die Oberfläche muss dafür unter https mit
   einem Namen erreichbar sein (eigener Name, unten, oder ein Reverse-Proxy); unter
   `http://<IP>:8091` gehen Passkeys nicht, die Anmeldeseite nennt dann den Weg.
-- **Sitzungen:** **Einstellungen → Sitzungen** zeigt, wo das Konto angemeldet ist (Gerät, Adresse,
+- **Sitzungen:** **Einstellungen → Konto → Sitzungen** zeigt, wo das Konto angemeldet ist (Gerät, Adresse,
   Art der Anmeldung, zuletzt aktiv), und beendet einzelne oder alle anderen; ein Administrator auch
   die anderer Konten. Eine Sitzung endet nach sieben Tagen ohne Anfrage und spätestens 30 Tage nach
-  der Anmeldung — beides stellt ein Administrator unter **Einstellungen → Anmeldung** um. Ein neues
+  der Anmeldung — beides stellt ein Administrator unter **Einstellungen → Benutzer & Anmeldung → Anmeldung** um. Ein neues
   Passwort und ein eingeschalteter zweiter Faktor beenden die anderen Sitzungen des Kontos.
-- **Pflicht des zweiten Faktors:** ebenfalls unter **Einstellungen → Anmeldung**, je Rolle. Ein
+- **Pflicht des zweiten Faktors:** ebenfalls unter **Einstellungen → Benutzer & Anmeldung → Anmeldung**, je Rolle. Ein
   Konto dieser Rolle ohne Faktor kann sich danach nur noch einen einrichten; seine API-Tokens ruhen
   bis dahin.
 - **Protokoll** (**Protokoll** in der Navigation): jede Handlung mit Konto, Rolle, Ergebnis und
@@ -180,7 +180,7 @@ Hosts und Gruppen beschränken.
   Konto, Host, Art, Ergebnis und Zeitraum, Suche im ganzen Bestand, jeder Eintrag einzeln, Export als
   CSV oder JSON (der Export steht selbst im Protokoll). Administratoren sehen alles, Verwalter die
   Einträge ihrer Hosts.
-- **Syslog** (**Einstellungen → Syslog**, ab 10.1): jeder neue Eintrag des Protokolls, auf Wahl auch
+- **Syslog** (**Einstellungen → Protokoll → Syslog**, ab 10.1): jeder neue Eintrag des Protokolls, auf Wahl auch
   die Alarme, geht an einen Syslog-Server (RFC 5424 über UDP, TCP oder TLS; bei TLS wird der Server
   an einer eigenen CA oder den CAs des Systems geprüft). Ist der Server nicht erreichbar, wartet eine
   Schlange von bis zu 10 000 Nachrichten; was darüber liegt, wird verworfen und gezählt. Ohne
@@ -189,19 +189,34 @@ Hosts und Gruppen beschränken.
   Mattermost, Discord), ntfy, Gotify, Telegram, Microsoft Teams (Workflow „Post to a channel when a
   webhook request is received“), Matrix, Pushover oder E-Mail über einen SMTP-Server. Je Kanal
   wählbar: welche Arten von Alarmen, ab welchem Schweregrad und — unter „Weiterleitung“ — einzelne
-  Regeln.
+  Regeln. E-Mail geht mit TLS, mit STARTTLS oder ohne Verschlüsselung; das Zertifikat des
+  Mail-Servers prüft der Hub gegen die bekannten Zertifizierungsstellen. Scheitert „Test senden“,
+  nennt der Kanal den Grund: die Antwort des Servers (etwa `SMTP 530`, wenn er Verschlüsselung
+  verlangt), `ECONNREFUSED`, bei einem Zertifikat, dem der Hub nicht traut,
+  `UNABLE_TO_VERIFY_LEAF_SIGNATURE` oder `DEPTH_ZERO_SELF_SIGNED_CERT`. Trägt Ihr Mail-Server ein
+  Zertifikat einer eigenen Zertifizierungsstelle, geben Sie dem Hub deren Zertifikat in der
+  `compose.override.yml` mit:
+
+  ```yaml
+  services:
+    hub:
+      environment:
+        NODE_EXTRA_CA_CERTS: /ca/mail-ca.crt
+      volumes:
+        - ./mail-ca.crt:/ca/mail-ca.crt:ro
+  ```
 - **Alarme** (Navigation **Alarme**, ab 10.1): aktive Alarme mit Quittung, der Verlauf (90 Tage),
   Regeln mit Schwelle, Dauer, Entwarnung und Wiederholung, Dienst-Checks (Website, Port, Ping vom Hub
   oder von einem Host), Wartungsfenster und Stummschaltungen. Die bisherigen festen Alarme stehen
   dort als vorgegebene Regeln. Regeln und Checks für ihre Hosts legen Verwalter an; Leser sehen nur.
-- **Totmannschalter** (**Einstellungen → Totmannschalter**): der Hub ruft in einem Takt eine Adresse
+- **Totmannschalter** (**Einstellungen → Benachrichtigungen → Totmannschalter**): der Hub ruft in einem Takt eine Adresse
   bei healthchecks.io, Uptime Kuma (Push) oder eine eigene auf. Bleibt der Ruf aus, alarmiert der
   fremde Dienst — auch wenn der Hub selbst nicht mehr läuft.
 
 ### Anmeldung über OIDC
 Konten lassen sich über einen OIDC-Anbieter wie Keycloak, Authentik oder Microsoft Entra ID
-anmelden (und über ihn an LDAP oder Active Directory): **Einstellungen → Anmeldung über OIDC →
-„Anbieter anlegen“**.
+anmelden (und über ihn an LDAP oder Active Directory): **Einstellungen → Benutzer & Anmeldung →
+Anmeldung über OIDC → „Anbieter anlegen“**.
 
 1. Beim Anbieter einen Client anlegen (Authorization Code mit PKCE S256; vertraulich mit Secret oder
    öffentlich). Die Seite in maxsedo zeigt die drei Adressen zum Kopieren: als Redirect-URI
@@ -353,10 +368,10 @@ Für ein Backup verbindet sich ein Host mit dem Ziel, das Sie dafür anlegen (Ab
 für die Dauer eines Laufs oder einer Abfrage. Der Hub überträgt keine gesicherten Daten an ein
 Ziel; er löst nur dessen Namen auf, um ein Ziel auf dem eigenen Rechner abzuweisen. Selbst nach
 außen geht er ab 9.6 nur in drei Fällen:
-- **Google Drive und OneDrive** (Ziel anlegen, Zugang erneuern): Anmeldung und Token bei
-  `accounts.google.com`, `oauth2.googleapis.com` und `www.googleapis.com` bzw.
-  `login.microsoftonline.com` und `graph.microsoft.com` (für Clouds in den USA und China deren
-  Adressen) — nur wenn Sie ein solches Ziel anlegen, ohne Umleitung.
+- **Google Drive** (Ziel anlegen, Zugang erneuern): Anmeldung und Token bei
+  `accounts.google.com`, `oauth2.googleapis.com` und `www.googleapis.com`; für ein bestehendes
+  OneDrive-Ziel `login.microsoftonline.com` und `graph.microsoft.com` (für Clouds in den USA und
+  China deren Adressen) — nur wenn Sie ein solches Ziel haben, ohne Umleitung.
 - **Ping je Plan:** die Adresse, die Sie am Plan eintragen (healthchecks, Uptime Kuma oder eine
   eigene), nach einem Lauf; eine Umleitung wird nicht befolgt.
 - **Benachrichtigungen:** die Kanäle, die Sie anlegen (oben, „Benachrichtigungen“).
@@ -366,7 +381,7 @@ und Userinfo) und für ein Zertifikat über **ACME** die gewählte CA, beim DNS-
 DNS-Anbieters und die zuständigen Nameserver der Zone.
 
 Ab 10.1: einmal am Tag `ghcr.io` (die Liste der Tags von `maxvelop/maxsedo-hub`, ohne Anmeldung), um
-eine neue Version anzuzeigen — abschalten unter **Einstellungen → Neue Versionen**; die Adresse des
+eine neue Version anzuzeigen — abschalten unter **Einstellungen → Hub → Neue Versionen**; die Adresse des
 **Totmannschalters**, wenn Sie einen einrichten; der **Syslog-Server**, wenn Sie einen eintragen; die
 Ziele der **Dienst-Checks** des Hubs. Ein Dienst-Check „über einen Host“ geht vom Host aus. Adressen
 der Schleife (`127.0.0.1`, `::1`) und seine eigenen nimmt der Hub nicht an, ein Host schon;
@@ -406,7 +421,7 @@ Agenten mit Version, dazu Docker und libvirt. Dann:
 
 ### Einen Host ohne SSH anbinden
 Ab 10.1, für Linux und Windows Server.
-1. **Einstellungen → Beitritte → „Neuer Beitritt“**: Beschreibung, Gültigkeit, ein Host oder
+1. **Einstellungen → Hub → Anbinden mit einem Befehl → „Neuer Beitritt“**: Beschreibung, Gültigkeit, ein Host oder
    mehrere, auf Wunsch Name, Gruppen, Tags und Rollen (Docker, libvirt). „Befehl erzeugen“ verlangt
    Ihr Passwort. Den Befehl sehen Sie nur jetzt. Alternativ: **Hosts → + Host anbinden → „Ein Befehl
    auf dem Host“**.
@@ -473,7 +488,9 @@ Fragen, die man an ihn hat; was es auf dem Host nicht gibt, fehlt:
   außer System, Zugang und Agent).
 - **Software:** zuerst, was maxsedo auf dem Host braucht und was fehlt — die Voraussetzungen des
   Agenten, die Werkzeuge für die Anzeige und die Rollen Docker und libvirt, je mit
-  „Installieren" —, darunter alle installierten Pakete mit verfügbarem Update und Quelle.
+  „Installieren"; ein Werkzeug für eine einzelne Funktion (ReaR und `efibootmgr` für das
+  Systemabbild) kommt nur auf diesen Knopf, nie mit „Fehlende installieren“ —, darunter alle
+  installierten Pakete mit verfügbarem Update und Quelle.
   Paketquellen hinzufügen (nur über https mit Signaturschlüssel) und entfernen, Pakete halten, der
   Verlauf, und **Automatisch**: Updates melden oder in einem Wartungsfenster installieren (nur
   Sicherheitsupdates oder alle), Neustart nach Bedarf oder geplant — mit Benachrichtigung.
@@ -527,7 +544,13 @@ Ein Klick auf eine VM öffnet ihre Seite (Host mit libvirt und Agent ab 8.11; wa
 braucht Agent 9.4):
 - **Übersicht** mit Zustand, Adressen und der grafischen **Konsole** (noVNC, über den Hub; nur an
   einer laufenden VM): Tastenkombinationen wie Strg+Alt+Entf, Text als Tastendruck einfügen,
-  Skalierung, Vollbild, „Nur ansehen“ und ein eigenes Fenster.
+  Skalierung, Vollbild, „Nur ansehen“ und ein eigenes Fenster. Reißt die Verbindung ab — etwa
+  weil der Agent des Hosts neu startet —, verbindet die Konsole ab 10.8 von selbst neu (bis zu
+  achtmal, in wachsenden Abständen).
+- **Die VM als Host:** ist die VM selbst als Host angebunden, steht ihre Konsole ab 10.8 auch auf
+  ihrer Host-Seite, als Reiter **VNC-Konsole** (bei Hyper-V **Konsole**) — so bleibt etwa ein
+  Neustart des Hosts im Blick. Zugeordnet wird über die MAC-Adresse ihrer Netzkarte. Ein
+  Windows-Gast mit Agent zeigt auf der Seite der VM dazu **Remote-Desktop**.
 - **Schalten:** starten, herunterfahren (auf Wunsch mit Frist, danach hart aus), neu starten,
   Reset, pausieren und fortsetzen, **Speichern** (der Zustand auf die Platte, die VM ist aus und
   kehrt beim Start dorthin zurück), ausschalten.
@@ -609,9 +632,10 @@ sich ab 10.1 auch ohne SSH anbinden („Einen Host ohne SSH anbinden“); dafür
 OpenSSH-Server unten nicht.
 
 **Was der Host braucht**
-- Windows Server 2019, 2022 oder 2025 (gemessen an 2025) oder, ab 9.5, Windows 10 (ab 1809) und
-  Windows 11 in den Editionen Pro, Enterprise oder Education (gemessen an Windows 11 Enterprise) —
-  jeweils auf x86_64. Windows Home und Windows Server 2016 lehnt das Anbinden mit dem Grund ab.
+- Windows Server 2019, 2022 oder 2025 (gemessen an allen dreien; Hyper-V und Remote-Desktop an
+  2025) oder, ab 9.5, Windows 10 (ab 1809) und Windows 11 in den Editionen Pro, Enterprise oder
+  Education (gemessen an Windows 11 Enterprise) — jeweils auf x86_64. Windows Home und Windows
+  Server 2016 lehnt das Anbinden mit dem Grund ab.
   Auf Windows 10 und 11 heißen die Rollen „optionale Features“; Hyper-V steht dort nur zur
   Verfügung, wenn das optionale Feature Hyper-V eingeschaltet ist.
 - Den OpenSSH-Server von Windows und einen Benutzer aus der Gruppe Administratoren. Einschalten,
@@ -674,6 +698,8 @@ Windows:
   Windows Server 2019 und Windows 10 1809) — Pfeiltasten, Vervollständigung, Strg+C, Editoren und
   Rückfragen wie an der Konsole; das kleine Hilfsprogramm dafür übersetzt der Host beim ersten
   Öffnen selbst (einige Sekunden). Ohne ConPTY läuft das Terminal zeilenweise und nennt den Grund.
+  An Windows Server 2019 verschluckt die Eingabezeile von PowerShell (PSReadLine 2.0.0) ein
+  eingegebenes „€“; in `cmd` oder nach `Remove-Module PSReadLine` kommt es an.
 - **Remote-Desktop** (Agent 9.5): der Desktop des Hosts im Browser, angemeldet mit einem
   Windows-Konto, das sich per Remote-Desktop anmelden darf; die Anmeldung geht vom Browser zum Host,
   der Hub sieht kein Passwort. maxsedo verbindet über den Agenten am Host selbst — die Firewall darf
@@ -703,9 +729,9 @@ Windows:
 
 
 ## 3. Backup
-maxsedo sichert Hosts und Container mit [restic](https://restic.net): verschlüsselt, dedupliziert,
-je Lauf ein Stand, aus dem sich alles oder ein Teil zurückholen lässt. restic bringt der Agent mit,
-ab Agent 9.6 auch [rclone](https://rclone.org) für SMB, WebDAV, Google Drive und OneDrive; auf dem
+maxsedo sichert Hosts und Container mit [restic](https://restic.net): dedupliziert, je Lauf ein
+Stand, aus dem sich alles oder ein Teil zurückholen lässt, auf Wunsch mit einem Passwort geschützt. restic bringt der Agent mit,
+ab Agent 9.6 auch [rclone](https://rclone.org) für SMB und Google Drive; auf dem
 Host wird nichts installiert. Für ein Ziel über SFTP braucht der Host den SSH-Client (`ssh` und
 `ssh-keyscan`; Paket `openssh-client` bzw. `openssh-clients`).
 
@@ -721,108 +747,243 @@ Ein Ziel ist der Speicher, auf den gesichert wird. Es wird einmal angelegt (**Ba
 und gilt für alle Hosts; jeder Host bekommt dort sein eigenes Repository in einem Ordner mit
 seiner Kennung.
 
-| Art | Wofür |
+| Speicher | Wofür |
 |---|---|
+| SMB | eine Freigabe von Windows, Samba oder einem NAS (Synology, QNAP) mit eigenem Benutzer, ohne sie am Host einzuhängen; für Linux- und Windows-Hosts gleich |
 | SFTP | ein anderer Linux-Server, ein NAS, eine Storage Box |
-| REST-Server | ein [restic-REST-Server](https://github.com/restic/rest-server), auch mit eigener CA |
-| S3 | jeder S3-kompatible Speicher (MinIO, Wasabi, AWS und andere) |
-| SMB-Freigabe | eine Freigabe von Windows, Samba oder einem NAS mit eigenem Benutzer, ohne sie am Host einzuhängen; für Linux- und Windows-Hosts gleich (ab Agent 9.6) |
-| WebDAV | Nextcloud, ownCloud, SharePoint, ein NAS mit WebDAV, eine Storage Box über https (ab Agent 9.6) |
-| Google Drive | ein Ordner im eigenen Drive oder in einer geteilten Ablage (ab Agent 9.6) |
-| OneDrive | OneDrive persönlich oder geschäftlich, eine Dokumentbibliothek von SharePoint (ab Agent 9.6) |
-| Pfad auf dem Host | eine USB-Platte, eine zweite Platte oder eine eingehängte Freigabe (NFS, SMB) |
-| Anderer Cloud-Speicher | Backblaze B2, Azure Blob, Google Cloud Storage, OpenStack Swift |
+| restic-REST-Server | ein [restic-REST-Server](https://github.com/restic/rest-server), auch mit eigener CA; auf Wunsch nur anhängend |
+| Datenträger | eine USB-Platte, eine zweite Platte oder ein eingehängtes Netzlaufwerk (NFS, SMB) am Host |
+| Amazon (AWS) S3 | ein Bucket bei Amazon Web Services |
+| Google Drive | ein Ordner im eigenen Drive oder in einer geteilten Ablage |
+| Backblaze B2 | ein Bucket bei Backblaze (Auswahl von Bucket und Ordner ab Agent 10.8) |
+| OneDrive | ein Ordner im persönlichen OneDrive, im OneDrive einer Organisation oder in einer SharePoint-Bibliothek (ab 10.9 wieder) |
 
-**Vorlagen** füllen Art und Felder vor und sagen, was am Speicher einzurichten ist; Platzhalter in
-spitzen Klammern ersetzen Sie:
+**Ziel anlegen** bietet diese acht an. WebDAV, S3 an einem eigenen Endpunkt (MinIO, Wasabi und
+andere) und die freie restic-Adresse (Azure Blob, Google Cloud Storage, Swift) legt es seit 10.8
+nicht mehr an; ein Ziel, das es so schon gibt, sichert weiter und lässt sich bearbeiten.
 
-| Vorlage | Art | Am Speicher einzurichten |
+**Ziel anlegen** führt in fünf Schritten (ab 10.6), für jeden Speicher gleich:
+
+1. **Speicher:** den Speicher als Karte wählen und dem Ziel einen Namen geben.
+2. **Verbinden:** Adresse und Zugang eingeben und **Verbinden** wählen. Ein Host prüft, ob der
+   Speicher antwortet und den Zugang annimmt — erst danach geht es weiter. Welcher Host das ist,
+   wählt maxsedo selbst (im Reiter eines Hosts dieser, sonst der Host, auf dem maxsedo läuft);
+   scheitert die Verbindung, lässt sich von einem anderen Host aus verbinden oder ohne Prüfung
+   fortfahren. Die Verbindung zu prüfen braucht einen Host mit Agent 10.4 oder neuer.
+3. **Ordner:** den Ordner am verbundenen Speicher auswählen statt eintippen — bei Amazon S3 und
+   Backblaze B2 zuerst die Buckets, bei SMB die Freigaben, bei SFTP die Ordner; ein neuer
+   Unterordner lässt sich dabei gleich benennen. Gelesen werden nur Namen von Ordnern, am Speicher
+   ändert sich nichts. Bei „Datenträger“ zeigt die Auswahl die Ordner des Hosts. Ein REST-Server
+   nennt seinen Ort in der Adresse und hat diesen Schritt nicht.
+4. **Verschlüsselung:** freiwillig und in der Vorgabe aus (ab 10.8). Mit dem Haken „Sicherungen
+   mit einem Passwort verschlüsseln“ geben Sie das Passwort des Ziels zweimal ein. Unter **Erweitert**
+   stehen „Alte Sicherungen entfernen“ und die Bandbreite; beide haben eine Vorgabe, die für die
+   meisten Speicher passt.
+5. **Prüfen:** die Zusammenfassung, dann **Anlegen**. Danach prüft ein Host das Ziel, und **Plan
+   anlegen** führt gleich weiter.
+
+Ziele stehen auf der Seite **Backup** und im Reiter **Backup** jedes Hosts; sie gelten für alle
+Hosts.
+
+Was am Speicher einzurichten ist — Platzhalter in spitzen Klammern ersetzen Sie:
+
+| Speicher | Als | Am Speicher einzurichten |
 |---|---|---|
-| Hetzner Storage Box — SFTP (empfohlen) | SFTP, Port 23 | im Robot „SSH-Support" einschalten; den Schlüssel von maxsedo mit `ssh-copy-id -p 23 -s <uXXXXX>@<uXXXXX>.your-storagebox.de` eintragen. Ein Unterkonto: Rechner und Benutzer `<uXXXXX>-sub<N>`, es sieht nur seinen Ordner |
+| Hetzner Storage Box — SFTP (empfohlen) | SFTP, Port 23 | im Robot „SSH-Support" einschalten. Ein Unterkonto: Rechner und Benutzer `<uXXXXX>-sub<N>`, es sieht nur seinen Ordner |
 | Hetzner Storage Box — SMB | SMB, Port 445 | im Robot „Samba/CIFS-Unterstützung" einschalten; die Freigabe heißt `backup`, bei einem Unterkonto `<uXXXXX>-sub<N>` |
-| Hetzner Storage Box — WebDAV | WebDAV | im Robot „WebDAV-Unterstützung" einschalten; ein Unterkonto hat `https://<uXXXXX>-sub<N>.your-storagebox.de` |
 | Synology (DSM 7.2) — SMB | SMB | Dateidienste → SMB, höchstes Protokoll SMB3; ein eigener Benutzer, der nur in diesen gemeinsamen Ordner schreibt |
+| QNAP (QTS) — SFTP | SFTP, Port wie am NAS eingestellt | SFTP am NAS einschalten und dem Benutzer erlauben. Der Ordner liegt unter `/share/<Freigabe>`. Das NAS nimmt keinen Schlüssel von maxsedo an (die SFTP-Sitzung beginnt nicht im Heimatordner des Benutzers): maxsedo meldet sich mit Benutzer und Passwort an (ab 10.7) |
 | Synology (DSM 7.2) — SFTP | SFTP, Port 22 | Dateidienste → FTP → SFTP; der Benutzer braucht Schreibrecht und den „Benutzer-Home-Dienst" (für `~/.ssh/authorized_keys`); der Pfad beginnt mit dem gemeinsamen Ordner |
-| Synology (DSM 7.2) — restic-REST-Server | REST | im Container Manager `restic/rest-server` mit `--append-only` starten, dann „Wer bewahrt auf?" auf „Der Speicher" — der stärkste Schutz gegen einen übernommenen Host |
-| Synology (DSM 7.2) — WebDAV | WebDAV | Paket „WebDAV Server", HTTPS auf Port 5006; ein eigenes Zertifikat des NAS braucht seine CA im Ziel |
-| Nextcloud | WebDAV | ein App-Passwort, nie das der Anmeldung; den Ordner `maxsedo` vorher anlegen |
+| Synology (DSM 7.2) — restic-REST-Server | REST | im Container Manager `restic/rest-server` mit `--append-only` starten, dann unter „Erweitert“ bei „Alte Sicherungen entfernen“ die Wahl „Nie — der Speicher lässt kein Löschen zu“ — der stärkste Schutz gegen einen übernommenen Host |
 
-Die Vorlagen für Hetzner Storage Box und Synology sind nach den Anleitungen der Anbieter gebaut und
-am echten Dienst noch nicht gemessen.
+Die Angaben zu Hetzner Storage Box und Synology folgen den Anleitungen der Anbieter und sind am
+echten Dienst noch nicht gemessen. An einem QNAP ist über SFTP die Anmeldung und die Lage der
+Ordner gemessen, eine Sicherung dorthin noch nicht.
 
 - **Nie auf dem System selbst.** Ein Ziel auf dem Datenträger, auf dem das System des Hosts liegt
   (auch eine zweite Partition, ein LVM-Volume oder eine Abbild-Datei darauf), im Arbeitsspeicher,
   auf dem Host selbst über das Netz oder auf dem Rechner, auf dem maxsedo läuft, nimmt maxsedo
-  nicht an — das gilt auch für den Rechner eines SMB- oder WebDAV-Ziels. Lässt sich nicht
+  nicht an — das gilt auch für den Rechner eines SMB-Ziels. Lässt sich nicht
   feststellen, worauf ein Pfad liegt, gilt er nicht als Ziel.
 - **Nie auf dem Datenträger einer Quelle.** Liegt ein eingehängtes Ziel auf derselben Platte wie
   etwas, das der Lauf sichert (etwa `/mnt/backup` auf `sdb2` und `/data` auf `sdb1`), scheitert der
   Lauf mit diesem Grund — fiele die Platte aus, wären Daten und Sicherung weg. Beim ganzen Host
   zählt das Dateisystem des Ziels selbst nicht: es wird ohne das Ziel mitgesichert.
-- **S3:** den Bucket legen Sie am Speicher an; das Repository darin legt maxsedo beim ersten Lauf
-  an. Fehlt der Bucket, antwortet das Ziel nicht in der Frist, und die Probe sagt es.
+- **Amazon (AWS) S3:** die Region aus der Liste, dazu Zugriffsschlüssel (Access Key) und geheimer
+  Zugriffsschlüssel (Secret Access Key) eines IAM-Benutzers. Das Repository im Bucket legt maxsedo
+  beim ersten Lauf an. Fehlt der Bucket, antwortet das Ziel nicht in der Frist, und die Probe sagt
+  es. Einmal in der [AWS-Konsole](https://console.aws.amazon.com) einzurichten (der Dialog zeigt
+  dieselben Schritte):
+  1. Unter [„S3“](https://console.aws.amazon.com/s3/) einen Bucket erstellen (Allzweck). Der
+     öffentliche Zugriff bleibt gesperrt; die Region des Buckets wählen Sie danach in maxsedo.
+  2. Unter [„IAM“](https://console.aws.amazon.com/iam/) → „Richtlinien“ eine Richtlinie erstellen,
+     die nur diesen Bucket freigibt — `MEIN-BUCKET` an beiden Stellen durch seinen Namen ersetzen:
+
+     ```json
+     {
+       "Version": "2012-10-17",
+       "Statement": [
+         { "Effect": "Allow", "Action": "s3:ListAllMyBuckets", "Resource": "*" },
+         { "Effect": "Allow",
+           "Action": ["s3:ListBucket", "s3:GetBucketLocation", "s3:GetBucketObjectLockConfiguration"],
+           "Resource": "arn:aws:s3:::MEIN-BUCKET" },
+         { "Effect": "Allow",
+           "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+           "Resource": "arn:aws:s3:::MEIN-BUCKET/*" }
+       ]
+     }
+     ```
+  3. Unter „Benutzer“ einen Benutzer erstellen, ohne Zugang zur Konsole, und ihm diese Richtlinie
+     direkt anfügen.
+  4. Am Benutzer unter „Sicherheitsanmeldeinformationen“ einen Zugriffsschlüssel erstellen,
+     Anwendungsfall „Andere“.
+  5. Zugriffsschlüssel und geheimen Zugriffsschlüssel in maxsedo eintragen. Den geheimen zeigt AWS
+     nur dieses eine Mal.
+
+  Die Rechte an Bucket und Objekten sind die aus der Anleitung von restic. `s3:ListAllMyBuckets`
+  braucht „Verbinden“ für die Auswahl des Buckets, `s3:GetBucketObjectLockConfiguration` die Probe,
+  die die Objektsperre liest. Mit einem Benutzer, der genau diese Richtlinie trägt, ist an AWS
+  nicht gemessen; gemessen ist ein Zugriffsschlüssel mit weiter gefassten Rechten.
+- **Backblaze B2:** Schlüssel-ID (keyID) und Anwendungsschlüssel (applicationKey); auch der
+  Master-Schlüssel des Kontos geht. Einmal bei Backblaze einzurichten (der Dialog zeigt dieselben
+  Schritte; die Bezeichner sind die der Oberfläche von Backblaze):
+  1. Unter [„Buckets“](https://secure.backblaze.com/b2_buckets.htm) mit „Create a Bucket“ einen
+     Bucket anlegen, Einstellung „Private“.
+  2. Unter [„Application Keys“](https://secure.backblaze.com/app_keys.htm) „Add a New Application
+     Key“ wählen.
+  3. Als Zugriff diesen Bucket (oder „All“) und „Read and Write“ wählen, die übrigen Felder leer
+     lassen, dann „Create New Key“.
+  4. „keyID“ und „applicationKey“ in maxsedo eintragen. Den applicationKey zeigt Backblaze nur
+     dieses eine Mal.
+
+  Ein Schlüssel, der nur für einen Bucket gilt, zeigt in der Auswahl nur diesen.
 - **S3 mit Object Lock:** die Probe (**Prüfen** am Ziel) liest die Sperre des Buckets und urteilt
-  gegen „Wer bewahrt auf?":
+  gegen „Alte Sicherungen entfernen“:
   - rot: Sperrfrist gewählt, aber der Bucket sperrt nicht (Object Lock lässt sich nur beim Anlegen
     des Buckets einschalten); Object Lock an, aber ohne Standard-Aufbewahrung; die Frist des Buckets
     ist kürzer als die des Ziels;
   - Hinweis: die Frist des Buckets ist länger; der Bucket sperrt, aber maxsedo soll aufbewahren
-    (dann „nach einer Sperrfrist" wählen); Modus GOVERNANCE — wer `s3:BypassGovernanceRetention`
+    (dann „nach Ablauf einer Sperrfrist“ wählen); Modus GOVERNANCE — wer `s3:BypassGovernanceRetention`
     hat, löscht trotzdem; COMPLIANCE ist der Modus dafür.
   - Zum Lesen der Sperre braucht der Zugang `s3:GetBucketObjectLockConfiguration`.
-  - Backblaze B2 über S3 (`s3.<region>.backblazeb2.com`) nimmt nur einen Anwendungsschlüssel an,
-    nie den Master-Schlüssel des Kontos (`InvalidAccessKeyId`); mit dem Master-Schlüssel ist die
-    Art „Anderer Cloud-Speicher → B2" der Weg.
-- **SFTP:** maxsedo erzeugt je Ziel ein eigenes Schlüsselpaar und zeigt die öffentliche Zeile; sie
-  gehört am Speicher in `authorized_keys` des Benutzers. Den Schlüssel des Rechners liest ein Host
-  und zeigt seinen Fingerabdruck — bestätigt wird er vor dem ersten Lauf.
+- **SFTP:** Server, Port, Benutzer und einmal dessen Passwort — wie beim Anbinden eines Hosts.
+  **Verbinden** zeigt zuerst den Fingerabdruck des Servers; stimmt er mit der Anzeige am Server
+  überein (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), bestätigen Sie ihn. Erst danach
+  meldet sich maxsedo einmal mit dem Passwort an und trägt den eigenen Schlüssel dieses Ziels in
+  `~/.ssh/authorized_keys` des Benutzers ein — angehängt, vorhandene Zeilen bleiben. Das Passwort
+  wird nicht gespeichert und geht an keinen Host; künftig melden sich die Hosts mit dem Schlüssel
+  an. Diese eine Anmeldung kommt vom Rechner, auf dem maxsedo läuft.
+  - **Mit Benutzer und Passwort (ab 10.7):** Lässt sich der Schlüssel nicht hinterlegen — etwa an
+    einem QNAP, dessen SFTP-Sitzung nicht im Heimatordner des Benutzers beginnt, oder weil der
+    Rechner von maxsedo den Server nicht selbst erreicht —, richtet der Dialog ein neues Ziel von
+    sich aus mit Benutzer und Passwort ein und sagt es. Das Passwort wird dann verschlüsselt am Ziel
+    gespeichert und geht für jede Sicherung an den Host, der sichert; die Hosts brauchen dafür
+    Agent 10.7. Der Fingerabdruck des Servers wird bei jeder Verbindung geprüft, wie mit Schlüssel.
+    Ändern Sie später Server, Port oder Benutzer oder bestätigen Sie einen neuen Fingerabdruck,
+    geben Sie das Passwort neu ein.
+  - Ein bestehendes Ziel mit Schlüssel wechselt nie von selbst: scheitert dort das Hinterlegen,
+    zeigt der Dialog die Zeile, und „Dauerhaft mit Benutzer und Passwort anmelden“ ist Ihre Wahl.
+    Der Schlüssel des Ziels entfällt damit; zurück zum Schlüssel führt ein neues Ziel.
+  - **Schlüssel von Hand:** Wer kein Passwort eingeben oder speichern will („Ohne Passwort
+    einrichten“, „Stattdessen einen Schlüssel von Hand eintragen“), bekommt die Zeile von maxsedo
+    und trägt sie selbst in `~/.ssh/authorized_keys` des Benutzers ein.
+  - Hat maxsedo seine Zeile eingetragen, der Server nimmt sie aber nicht an (Chroot: sie liegt dann
+    nicht dort, wo der Server sie liest), meldet sich ein neues Ziel ebenfalls mit Benutzer und
+    Passwort an. Den dabei angelegten Ordner `.ssh` im Datenbereich können Sie entfernen.
+  - Die Zeile endet auf `maxsedo-backup` und eine Kennung. Sie bleibt am Server, auch wenn Sie den
+    Dialog abbrechen oder das Ziel später löschen; entfernen Sie sie dort von Hand.
+  - Mit Link-Local-Adressen und dem System, auf dem maxsedo läuft, verbindet sich maxsedo nicht
+    selbst.
 - **SMB:** Rechner, Port (Vorgabe 445), Freigabe, Ordner darin, Benutzer, Passwort und auf Wahl die
   Domäne. Eine Verwaltungsfreigabe (Name endet auf `$`) nimmt maxsedo nicht an.
-- **WebDAV:** Adresse, Anbieter (Nextcloud, ownCloud, SharePoint, SharePoint mit NTLM, rclone,
-  Fastmail, anderer), Benutzer und Passwort; trägt der Server ein Zertifikat einer eigenen CA, deren
-  Zertifikat (PEM).
 - **Google Drive:** ein Ordner (Pflicht) und der Zugriff: nur auf Dateien, die maxsedo angelegt hat
   (Vorgabe), oder auf das ganze Drive — eine geteilte Ablage braucht das ganze Drive. Gelöschte
-  Dateien gehen nicht in den Papierkorb, sonst hielte er den Platz. [MESSUNG GDRIVE]
-- **OneDrive:** ein Ordner, das Laufwerk (die Liste kommt nach der Anmeldung), die Art (persönlich,
-  geschäftlich, Dokumentbibliothek) und die Cloud (Microsoft 365 weltweit, US Government, China
-  mit 21Vianet). Am echten Dienst noch nicht gemessen.
-- **Anmeldung bei Google und Microsoft**, zwei Wege:
-  - **Eigene App:** Client-ID (bei Google dazu das Client-Geheimnis einer App vom Typ „Desktop-App";
-    den Zustimmungsbildschirm auf „In Produktion", sonst endet die Anmeldung nach sieben Tagen; bei
-    Microsoft eine App-Registrierung mit der Umleitungs-URI `http://localhost:53682/`). Nach der
-    Anmeldung springt der Browser auf `http://127.0.0.1:53682/` (Google) bzw.
-    `http://localhost:53682/` (Microsoft) und zeigt einen Fehler — das ist richtig: die ganze
-    Adresse aus der Leiste in das Feld einfügen. Die Anmeldung gilt 15 Minuten.
-  - **Token aus `rclone authorize`** auf einem Rechner mit Browser (die Oberfläche zeigt den Befehl):
-    rclone meldet sich mit seiner eigenen App an; die ausgegebene Zeile wird eingefügt. Das Token
-    gilt eine Stunde, danach erneuert rclone auf dem Host es selbst.
+  Dateien gehen nicht in den Papierkorb, sonst hielte er den Platz.
+- **Anmeldung bei Google** mit einer eigenen App. Google verlangt dafür ein Projekt in der
+  [Google Cloud Console](https://console.cloud.google.com), einmal einzurichten (der Dialog zeigt
+  dieselben Schritte mit denselben Links):
+  1. [Ein Projekt anlegen](https://console.cloud.google.com/projectcreate); der Name ist frei
+     wählbar.
+  2. In diesem Projekt die
+     [Google Drive API](https://console.cloud.google.com/flows/enableapi?apiid=drive.googleapis.com)
+     aktivieren.
+  3. Die [Google Auth Platform](https://console.cloud.google.com/auth/branding) öffnen und die App
+     einrichten: App-Name und E-Mail-Adressen sind frei wählbar (ohne Logo), als Zielgruppe
+     „Extern“.
+  4. Unter [„Datenzugriff“](https://console.cloud.google.com/auth/scopes) nur den Bereich
+     `.../auth/drive.file` hinzufügen und speichern. Google führt ihn als nicht vertraulich: eine
+     App nur mit solchen Bereichen muss Google nicht überprüfen. Jeder vertrauliche oder
+     eingeschränkte Bereich daneben verlangt Googles Überprüfung der App.
+  5. Unter [„Zielgruppe“](https://console.cloud.google.com/auth/audience) die App veröffentlichen,
+     bis der Veröffentlichungsstatus „In Produktion“ lautet. Im Status „Test“ endet jede Anmeldung
+     nach sieben Tagen, und die Sicherung bleibt dann stehen, bis sich jemand neu anmeldet.
+  6. Unter [„Clients“](https://console.cloud.google.com/auth/clients) einen Client vom Typ
+     „Desktop-App“ anlegen. Google zeigt danach Client-ID und Client-Geheimnis: beide gehören in
+     den Dialog von maxsedo. Das Geheimnis zeigt Google nur beim Anlegen vollständig.
+
+  Danach im Dialog „Bei Google anmelden“: nach der Anmeldung springt der Browser auf
+  `http://127.0.0.1:53682/` und zeigt einen Fehler — das ist richtig: die ganze Adresse aus der
+  Leiste in das Feld einfügen. Die Anmeldung gilt 15 Minuten.
+  - **Das ganze Drive** (auch für eine geteilte Ablage) braucht statt `drive.file` den Bereich
+    `.../auth/drive`. Google führt ihn als eingeschränkt: nach Googles Regeln verlangt er eine
+    Überprüfung der App, oder die Anmeldung zeigt eine Warnung (mit einer veröffentlichten App nicht
+    gemessen). Wer das ganze Drive nicht braucht, bleibt bei der Vorgabe.
+  - Unter `drive.file` hängt der Zugriff an der App, die die Dateien angelegt hat (so beschreibt es
+    rclone): ein Ziel bleibt bei der App, mit der es angelegt wurde.
   - Der Hub prüft das Konto und nennt es; das Token zeigt die Oberfläche nie wieder. Erneuert ein
     Host das Token, nimmt der Hub es nur für dasselbe Konto zurück.
+- **OneDrive:** ein Ordner (Pflicht), die Cloud (weltweit, US Government, China) und nach der
+  Anmeldung das Laufwerk: das eigene oder eine SharePoint-Bibliothek, die das Konto sieht.
+- **Anmeldung bei Microsoft** mit einer eigenen App; sie verlangt ein Azure-Konto. Einmal im
+  [Microsoft-Entra-Admin-Center](https://entra.microsoft.com) einzurichten (der Dialog zeigt
+  dieselben Schritte):
+  1. Unter „App-Registrierungen“ eine App registrieren, Kontotypen „Konten in allen
+     Organisationsverzeichnissen und persönliche Microsoft-Konten“.
+  2. Als Umleitungs-URI `http://localhost:53682/` eintragen, Plattform „Mobile und Desktop“.
+  3. Unter „API-Berechtigungen“ für Microsoft Graph die delegierten Berechtigungen `Files.Read`,
+     `Files.ReadWrite`, `Files.Read.All`, `Files.ReadWrite.All`, `Sites.Read.All` und
+     `offline_access` hinzufügen.
+  4. Von der Seite „Übersicht“ die „Anwendungs-ID (Client)“ in maxsedo eintragen. Ein Geheimnis
+     braucht die App nicht, und maxsedo fragt keines. Die „Geheime ID“ und der „Wert“ eines
+     Geheimnisses sind keine Anwendungs-ID; maxsedo erkennt die Verwechslung an der Form und sagt
+     es.
+
+  Danach „Bei Microsoft anmelden“: der Browser springt auf `http://localhost:53682/` und zeigt
+  einen Fehler — die ganze Adresse aus der Leiste in das Feld einfügen.
+  - Gemessen am 19.12.2026 mit einer eigenen App: die Anmeldung und eine Sicherung in das OneDrive
+    einer Organisation. Nicht gemessen: ein persönliches Konto, das Zurückholen und eine Sicherung
+    später als eine Stunde nach der Anmeldung (dann erneuert der Host das Token).
 - **Bandbreite** (am Ziel, ab Agent 9.6): höchstens hoch- und herunterladen, in Mbit/s; leer heißt
   ohne Grenze. Ein älterer Agent lässt die Grenze aus.
-- **Pfad auf dem Host:** maxsedo hängt nichts ein und legt den Ordner nicht an. Ist der
+- **Datenträger:** maxsedo hängt nichts ein und legt den Ordner nicht an. Ist der
   Datenträger nicht eingehängt, scheitert der Lauf mit diesem Grund, statt auf die Systemplatte zu
   schreiben.
-- **Passwort des Ziels:** damit ist jede Sicherung verschlüsselt. maxsedo speichert es
-  verschlüsselt (mit `secret.key`) und zeigt es in der Oberfläche nie wieder an; das Notfall-Kit
-  (unten) trägt es. Liegen auf einem Ziel schon Repositorys mit abgeleitetem Passwort, lässt es sich
-  nicht mehr ändern — für ein anderes Passwort ein neues Ziel anlegen.
+- **Passwort des Ziels** (freiwillig ab 10.8): damit ist jede Sicherung so verschlüsselt, dass sie
+  nur mit diesem Passwort lesbar ist. maxsedo speichert es verschlüsselt (mit `secret.key`) und
+  zeigt es in der Oberfläche nie wieder an; das Notfall-Kit (unten) trägt es. Liegen auf einem Ziel
+  schon Repositorys mit abgeleitetem Passwort, lässt es sich nicht mehr ändern, setzen oder
+  entfernen — dafür ein neues Ziel anlegen.
+- **Ohne Passwort** sind die Sicherungen nicht geschützt: wer an den Speicher kommt und die Kennung
+  des Hosts kennt (sie ist der Name des Ordners), kann sie mit dem Aufruf unter „Ohne maxsedo
+  zurückholen“ lesen. Die Liste der Ziele sagt es je Ziel. Für einen Speicher außer Haus oder einen,
+  den andere mitbenutzen, setzen Sie ein Passwort. Der Plan „Der Hub selbst“ verlangt ein Ziel mit
+  Passwort: in seinem Stand liegen die Datenbank und der Schlüssel der CA.
 - **Je Host ein eigenes Passwort:** aus dem Passwort des Ziels leitet maxsedo für jeden Host das
   Passwort seines Repositorys ab. Ein Host bekommt nur dieses; die Sicherung eines anderen Hosts
   kann er damit nicht lesen.
-- **Was das nicht verhindert:** den Zugang zum Speicher (SFTP-Schlüssel, S3-Kennung, SMB-Benutzer,
-  Anmeldung bei Google oder Microsoft) benutzen alle Hosts eines Ziels. Wer einen Host übernimmt,
+- **Was das nicht verhindert:** den Zugang zum Speicher (SFTP-Schlüssel oder -Passwort, S3-Kennung, SMB-Benutzer,
+  Anmeldung bei Google) benutzen alle Hosts eines Ziels. Wer einen Host übernimmt,
   kann damit löschen, was dieser Zugang löschen darf — auch die Sicherungen anderer Hosts. Dagegen
   hilft nur der Speicher: ein REST-Server mit `--append-only`, Object Lock bei S3, File Lock bei
   B2, ein WORM-Ordner oder Snapshots des NAS, oder je Host ein eigenes Ziel mit eigenem Zugang.
-- **Wer bewahrt auf?** sagt maxsedo, was der Speicher zulässt:
-  - **maxsedo** (Vorgabe): die Aufbewahrung der Pläne vergisst alte Stände am Ziel.
-  - **Der Speicher — er nimmt nur an:** für einen Speicher, der nichts löschen lässt (REST-Server
+- **Alte Sicherungen entfernen** (unter „Erweitert“) sagt maxsedo, was der Speicher zulässt:
+  - **maxsedo, nach der Aufbewahrung des Plans** (Vorgabe): die Aufbewahrung der Pläne vergisst
+    alte Stände am Ziel.
+  - **Nie — der Speicher lässt kein Löschen zu:** für einen Speicher, der nichts löschen lässt (REST-Server
     mit `--append-only`, ein WORM-Ordner des NAS, ein Zugang nur zum Schreiben). maxsedo vergisst
     dort nie etwas; die Aufbewahrung macht der Speicher oder sein Verwalter. **Vergessen**,
     **Festhalten** und **Schlüssel erneuern** sind aus.
-  - **maxsedo, nach einer Sperrfrist am Speicher** (1 bis 3650 Tage): der Speicher hält jede Datei
+  - **maxsedo, nach Ablauf einer Sperrfrist am Speicher** (1 bis 3650 Tage): der Speicher hält jede Datei
     n Tage und merkt ein Löschen darin nur vor (S3 Object Lock, B2 File Lock). maxsedo vergisst nur
     Stände, die älter sind als die Frist und ein Tag dazu (der Speicher sperrt ab dem Hochladen,
     nicht ab dem Beginn eines Stands); den Platz alter Versionen gibt eine Regel des Speichers frei.
@@ -833,17 +994,27 @@ am echten Dienst noch nicht gemessen.
 ### Pläne
 Ein Plan sagt, was auf welchem Host wohin gesichert wird, wann, und wie lange die Stände bleiben.
 
-**Vorlagen** (ab Agent 9.6) füllen einen neuen Plan; angeboten wird, was zum Host passt:
+Ein **Stand** ist das Ergebnis einer gelungenen Sicherung: die Daten, wie sie zu diesem Zeitpunkt
+waren. Übertragen wird nur, was sich seit dem letzten Stand geändert hat; trotzdem lässt sich jeder
+Stand vollständig wiederherstellen. Die Stände eines Hosts stehen im Reiter **Wiederherstellen**.
 
-| Vorlage | Hosts | Was | Zeit | Aufbewahrung | Prüfung · Stichprobe |
-|---|---|---|---|---|---|
-| Ganzer Host, nachts | alle | der ganze Host | täglich 02:00 | 7 Tage, 4 Wochen, 12 Monate | monatlich · monatlich |
-| Docker-Projekte mit Datenbanken | Linux mit Docker | Container, pausiert, Datenbanken als Dump, selbst gebaute Images | täglich 03:00 | 14 Tage, 8 Wochen, 12 Monate | monatlich · wöchentlich |
-| Konfiguration und Projektordner | alle | `/etc`, `/srv`, `/opt`, `/root`, `/home` (Windows: `C:\ProgramData`, `C:\Users`, `C:\inetpub`) | täglich 01:00 | 30 Tage, 24 Monate | monatlich · monatlich |
-| Arbeitsdaten stündlich | alle | `/home`, `/srv` (Windows: `C:\Users`, `D:\`) | stündlich, Minute 15 | 24 Stände, 14 Tage, 8 Wochen, 12 Monate | wöchentlich · wöchentlich |
-| Langzeit-Archiv | alle | der ganze Host | am 1. jedes Monats 04:00 | 24 Monate, 10 Jahre | monatlich · monatlich |
+**Plan anlegen** führt in fünf Schritten (ab 10.6):
 
-Von den Ordnern einer Vorlage nimmt der Assistent nur die, die es auf dem Host gibt. Dazu im Plan:
+1. **Umfang:** der Host und was gesichert wird. Jede Wahl sagt, was im Notfall damit zurückzuholen
+   ist — einzelne Ordner, ein Container samt Daten, eine ganze VM oder der Host auf neuer Hardware.
+2. **Ziel:** eines der Ziele, oder von hier aus ein neues anlegen; auf Wahl eine zweite Kopie an
+   einem anderen Ziel.
+3. **Zeitplan:** wann gesichert wird, und was währenddessen geschieht: der Host läuft weiter;
+   Container laufen weiter, werden angehalten oder gestoppt, wie Sie es wählen (unten, „Wie gelesen
+   wird“).
+4. **Aufbewahrung:** wie lange Stände bleiben — **Standard** (7 Tage, 4 Wochen, 12 Monate), **Kurz**
+   (7 Tage, 4 Wochen), **Lang** (14 Tage, 8 Wochen, 24 Monate, 5 Jahre), **Alles behalten** oder
+   **Eigene** Stufen. Unter **Erweitert**: Prüfung des Repositorys, Probe-Wiederherstellung,
+   Wartungsfenster, Befehle vor und nach dem Lauf, Totmann-Ping.
+5. **Prüfen:** der Name (ein Vorschlag aus Host und Umfang), die Zusammenfassung in Sätzen und auf
+   Wahl „Nach dem Anlegen sofort sichern“.
+
+Dazu im Schritt „Umfang“:
 - **Ordnerbaum:** Ordner und Ausschlüsse wählt man im Baum des Hosts (höchstens 2000 Einträge je
   Ordner); `/proc` und `/sys` zeigt er nicht.
 - **Größe schätzen:** der Host zählt nach den Regeln, mit denen restic liest (Ausschlüsse,
@@ -864,9 +1035,32 @@ Der Umfang:
   Container; für einen gestoppten sagt es eine Zeile des Laufs. Sein Image kommt nach Wahl mit:
   nie, nur wenn es aus keinem Register stammt (selbst gebaut; die Vorgabe) oder immer. Ein Image
   wird dafür als Archiv abgelegt und braucht für die Dauer des Laufs seinen Platz auf dem Host.
+  Ein Volume, das Docker erst mit dem Container einhängt — NFS, SMB (CIFS) oder ein Blockgerät,
+  also der Treiber `local` mit Optionen —, hält der Agent ab 10.12.2 selbst fest, solange ein Lauf
+  den Container stoppt: sein Inhalt steht im Stand. Steht der Container schon vor dem Lauf, hängt
+  ein solches Volume nicht; der Lauf nennt es, lässt es aus und gilt als gescheitert, die
+  Aufbewahrung ruht (bis 10.12.1 stand ein leerer Ordner im Stand, und der Lauf galt als gelungen).
   Hängt ein Container Systembäume des Hosts ein (`/`, `/etc`, `/var/log`, `/boot` und ähnliche, wie
   ein Monitor), sind sie nicht seine Daten und bleiben draußen; die Zeile des Laufs nennt sie. Den
   Host sichert ein Plan „Der ganze Host". Der Container von maxsedo selbst gehört nie dazu.
+- **Systemabbild:** der ganze Host samt Aufbau seiner Platten, für die Rückkehr auf leere oder
+  neue Hardware. Unter Linux mit Relax-and-Recover (ReaR): im Stand liegt ein Rettungsmedium, das
+  die Platten wie im Original anlegt und den Stand über maxsedo zurückholt; dafür stellt der
+  Administrator einen Rettungscode aus. Unter Windows über die Windows Server-Sicherung (zurück:
+  „Ein Windows-Host auf leere oder neue Hardware“). Fehlt
+  ReaR, sagt es der Plan, und der Reiter **Software** des Hosts bietet es unter den Werkzeugen
+  zum Installieren an (ab 10.8; auf einem Host mit UEFI dazu `efibootmgr`). Debian 13 führt die
+  nötige Version 2.9 nur in der Paketquelle `trixie-backports`: ist sie am Host eingetragen, nimmt
+  maxsedo ReaR von dort; fehlt sie, sagt es eine Zeile des Laufs, und ReaR bleibt „zu alt“, bis die
+  Quelle eingetragen ist.
+- **Virtuelle Maschinen** (ein Host mit libvirt, ab Agent 9.7): je VM ihre Platten und ihre
+  Einstellungen (Definition, bei UEFI die NVRAM). Eine laufende VM läuft weiter, ihre Platten
+  werden auf den Beginn der Sicherung fixiert. Antwortet im Gast der QEMU-Gast-Agent, stehen seine
+  Dateisysteme dafür einen Augenblick still; ohne ihn und bei einer pausierten VM ist der Stand
+  wie nach einem Stromausfall — das Dateisystem im Gast spielt beim ersten Start sein Journal ein.
+  Eine ausgeschaltete VM wird nur lesend geöffnet; bis ihre Platten gelesen sind, lässt sie sich
+  nicht starten. Welcher Fall galt, nennt eine Zeile des Laufs. Der Host braucht dafür `qemu-img`
+  und `qemu-storage-daemon` (Reiter **Software**, „Voraussetzungen“).
 - **Der Hub selbst** (Abschnitt 6).
 
 Wie gelesen wird:
@@ -887,7 +1081,9 @@ Wie gelesen wird:
 
   Die Zugangsdaten liest das Werkzeug aus der Umgebung des Containers; der Agent sieht sie nicht.
   Ein gestoppter oder pausierter Datenbank-Container bekommt keinen Dump, seine Dateien werden
-  gesichert. Scheitert ein Dump, sind die Dateien gesichert und der Lauf heißt „gescheitert".
+  gesichert; ebenso ein Container mit dem Image einer Datenbank, in dem kein Server läuft (etwa
+  ein Client, ab Agent 10.12). Scheitert ein Dump, sind die Dateien gesichert und der Lauf heißt
+  „gescheitert".
   **SQLite:** läuft der Container während des Lesens weiter, sucht der Agent SQLite-Dateien in
   seinen Volumes und Ordnern und sichert je eine stimmige Kopie aus dem laufenden Betrieb.
 - **Zeitplan:** stündlich, täglich, an Wochentagen, monatlich oder nur von Hand. War der Host aus,
@@ -895,7 +1091,16 @@ Wie gelesen wird:
   20 Minuten.
 - **Aufbewahrung:** die letzten n Stände, dazu Tage, Wochen, Monate, Jahre. Vergessen werden nur
   Stände dieses Plans; ohne Angabe bleibt jeder Stand. Ein festgehaltener Stand bleibt immer
-  (Zurückholen, unten).
+  (Zurückholen, unten). Ab Agent 10.12 ruht die Aufbewahrung in einem Lauf, dessen Stand nicht
+  vollständig ist — Dateien, die es am Host gibt, ließen sich nicht lesen, ein Datenträger war
+  nicht eingehängt, oder der Stand ist leer: so verdrängt ein lückenhafter Stand keinen älteren,
+  der die Daten noch trägt. Der Lauf sagt es in einer Zeile; der nächste vollständige räumt auf.
+- **Fehlende Datenträger** (Linux, ab Agent 10.12): nennt `/etc/fstab` einen Datenträger im
+  Umfang des Plans, der beim Lauf nicht eingehängt ist, sichert der Lauf den Rest und heißt
+  „gescheitert“ mit dem Pfad — sonst gälte ein leerer Einhängepunkt als gelungene Sicherung. Ein
+  Eintrag mit `noauto` zählt nicht; darf ein Datenträger fehlen, schließen Sie seinen Pfad im
+  Plan aus. Ebenso scheitert ein Lauf, dessen Stand keine Datei trägt, wenn der vorige welche
+  trug.
 - **Prüfung:** nie, wöchentlich die Struktur des Repositorys oder monatlich dazu ein Zehntel der
   Daten (Vorgabe); von Hand auch alles.
 - **Probe-Wiederherstellung (Stichprobe**, ab Agent 9.6): nie (Vorgabe), wöchentlich oder
@@ -936,12 +1141,19 @@ nicht in einen Ordner geht. Ein älterer Agent nimmt je Host einen Lauf.
 - **mit Lücken:** der Stand ist angelegt, aber einzelne Dateien oder Ordner waren nicht lesbar;
   welche, nennt das Protokoll des Laufs.
 - **gescheitert**, **abgebrochen**, **überfällig:** es gibt keinen Stand vom letzten Termin; als
-  überfällig gilt ein Plan 15 Minuten nach seinem Termin.
+  überfällig zeigt die Oberfläche einen Plan 15 Minuten nach seinem Termin, der Wochenbericht nennt
+  ihn nach einer Stunde, die Alarmregel „Backup überfällig“ nach ihren eingestellten Minuten.
 - **Prüfung gescheitert:** die letzte Prüfung des Repositorys hat Fehler gefunden oder kam nicht
   durch — die Sicherung ist nicht verlässlich, bis eine Prüfung gelingt.
 - **Stichprobe gescheitert:** die letzte Probe-Wiederherstellung kam nicht durch.
 
 Alles außer „gelungen" steht auf der Übersicht unter den Hinweisen und am Reiter des Hosts.
+
+Kann ein Lauf nach Zeitplan gar nicht beginnen (ab 10.12) — das Ziel ist gelöscht, seine
+Zugangsdaten sind nicht lesbar, ein Riegel greift —, steht er als gescheiterter Lauf mit dem Grund
+in der Liste und geht an die Benachrichtigungen; versucht wird er wieder zum nächsten Termin. Ein Lauf an einem Host, der sich nicht mehr
+meldet, bleibt eine Stunde „läuft“ und gilt dann als abgebrochen; **Abbrechen** schließt ihn sofort.
+Bis dahin hält er sein Repository belegt, auch für das Zurückholen über einen anderen Host.
 
 **Lagebild** (Reiter unter **Backup**): je angebundenem Host eine Zeile, auch für Hosts ohne Plan
 — Zustand, letzter Stand, nächster Lauf, Ziele (mit „3-2-1", wenn ein Plan kopiert), letzte Prüfung
@@ -957,7 +1169,7 @@ Vorschau zeigt **Wochenbericht** unter **Backup → Pläne**; **Jetzt senden** g
 Administrator.
 
 ### Zurückholen
-Unter **Stände** liest ein Host, was am Ziel liegt.
+Unter **Wiederherstellen** liest ein Host, was am Ziel liegt.
 - **Zeitleiste:** je Tag eine Spalte, je Stand ein Knopf mit seiner Uhrzeit; ein Klick öffnet ihn.
 - **In allen Ständen suchen:** ein Name oder ein Muster mit `*` und `?`, auf Wahl ohne Rücksicht
   auf Groß und Klein; höchstens 500 Treffer, neueste Stände zuerst.
@@ -979,20 +1191,64 @@ Ein Stand kommt ganz oder in Teilen zurück:
   `/` oder `/etc`; Windows `C:\Ordner\Unterordner`). Erst zeigt eine **Vorschau**, wie viel gelöscht
   und ersetzt würde (je bis zu 50 Beispiele); findet der Lauf mehr zu löschen, bricht er ab. Was
   beim Sichern ausgeschlossen war (Ausschlüsse des Plans, Cache-Ordner, andere Dateisysteme), bleibt
-  stehen. Haben sich die Ausschlüsse des Plans seit dem Stand geändert oder ist der Plan gelöscht,
-  geht nur das Zurückholen ohne „genau";
+  stehen. Einen Socket sichert restic nicht: liegt einer im gewählten Ordner, nennt ihn die Vorschau
+  unter „gelöscht“, und der Dienst, dem er gehört, legt ihn beim nächsten Start neu an. Haben sich
+  die Ausschlüsse des Plans seit dem Stand geändert oder ist der Plan gelöscht,
+  geht nur das Zurückholen ohne „genau"; ebenso (ab 10.12) aus einem Stand, dessen Lauf nicht
+  gelang oder Lücken meldete — ihm fehlt, was es am Host gibt —, und in einen Ordner, der am Host
+  inzwischen eine Verknüpfung ist;
 - **ein Container mit einem Klick** (Linux, ab Agent 9.6): aus einem Stand eines Container-Plans,
   nach dem Eintippen seines Namens. Seine Daten kommen an den Ursprung; fehlt der Container am Host,
   legt der Agent ihn neu an — über sein Compose-Projekt, wenn dessen Dateien am Host liegen, sonst
   aus seiner Beschreibung im Stand. Das Image kommt aus dem Stand, sonst aus dem Register; fehlende
-  lokale Volumes legt er an. Die Netze des Containers müssen am Host bestehen; ein Volume mit einem
-  anderen Treiber als `local` legt er nicht an. Gibt es den Container noch, kommen nur seine Daten
-  zurück;
+  lokale Volumes legt er an. Die Netze eines Compose-Projekts legt Compose dabei selbst an (ab
+  Agent 10.12.2); ohne Compose-Projekt müssen die Netze des Containers am Host bestehen. Ein Volume
+  mit einem anderen Treiber als `local` legt er nicht an. Gibt es den Container noch, kommen nur
+  seine Daten zurück. In ein Volume, das Docker erst mit dem Container einhängt (NFS, SMB, ein
+  Blockgerät), schreibt der Agent ab 10.12.2 nur, während es hängt: läuft der Container, hält er es
+  über den Stopp fest; fehlt der Container, kommt sein Inhalt nach dem Anlegen; steht der Container,
+  kommt alles andere zurück, das Volume bleibt aus, und der Lauf scheitert mit dem Grund — erst den
+  Container starten, dann noch einmal zurückholen. Ab Agent 10.12 stehen seine Volumes und die Ordner, die er aus seinem Projektordner
+  beschreibbar einbindet, danach **genau auf dem Stand**: was dort seither dazukam, wird gelöscht —
+  eine Datenbank startet nicht mit einer Mischung aus alten Dateien und neueren Journalen. Was der
+  Plan beim Sichern ausschloss, bleibt stehen. Gelöscht wird nur, wo der Stand die Daten belegt
+  ganz trägt und sie dem Container allein gehören; überall sonst wird **nur überschrieben**, und
+  der Lauf nennt je Pfad den Grund:
+    - der Projektordner selbst und eingebundene Ordner außerhalb davon;
+    - was nur lesend eingebunden ist, und worin auch ein anderer Container schreibt;
+    - ein Ordner, in dem ein weiteres Dateisystem eingehängt ist, den der Stand leer trägt oder
+      der am Host inzwischen eine Verknüpfung ist;
+    - ein Stand, dessen Lauf nicht gelang oder Lücken meldete, den der Hub nicht mehr führt (ältere
+      Läufe, die Kopie am zweiten Ziel, ein eingebundenes Repository) oder der von einem anderen
+      Host stammt;
+    - ein gelöschter Plan oder seit dem Stand geänderte Ausschlüsse.
+
+  Wer einen solchen Ordner trotzdem genau auf den Stand bringen will, wählt ihn an den Ursprung
+  mit „genau auf den Stand“ — dort zeigt die Vorschau, was gelöscht würde. Was andere Container
+  in seinen Ordnern oder im Projektordner für sich einbinden, bleibt unberührt. Nach dem Start
+  prüft der Lauf, ob der Container läuft; endet er gleich wieder, heißt der Lauf „gescheitert“;
 - **eine Datenbank einspielen** (ab Agent 9.6): ein Dump in einen laufenden Container derselben Art,
   nach dem Eintippen seines Namens. Postgres und MySQL/MariaDB legen jede Datenbank im Dump neu an
   (was seit dem Stand geschrieben wurde, ist weg; Datenbanken, die nur im Container liegen,
   bleiben); MongoDB löscht jede Sammlung aus dem Dump vorher (`--drop`). Ein Redis-Dump kommt als
-  Datei zurück, nicht eingespielt.
+  Datei zurück, nicht eingespielt;
+- **eine VM** (aus einem Stand des Umfangs „Virtuelle Maschinen“, ab Agent 9.7):
+  - **als neue VM** unter einem neuen Namen: definiert und ausgeschaltet, ihre Platten als
+    eigenständige Dateien im Pool von maxsedo. Hostname, Maschinenkennung und SSH-Schlüssel im
+    Gast sind die des Originals. Ab Agent 10.12 behält sie die MAC-Adressen des Originals, wenn
+    auf dem Host keine andere VM sie trägt — der Gast findet sein Netz wie vorher; sonst bekommt
+    sie neue, und der Lauf sagt es (ein Gast, der sein Netz an die MAC bindet, braucht dann die
+    neue Adresse in seiner Netzkonfiguration). Läuft das Original anderswo im selben Netz weiter,
+    ändern Sie vor dem Start eine der beiden;
+  - **an den Ursprung:** nur bei ausgeschalteter VM und nach dem Eintippen ihres Namens; ihre
+    Platten werden überschrieben;
+  - **Dateien aus dem Gast:** der Host hängt die Dateisysteme aus dem Stand nur lesend unter
+    `/srv/maxsedo-wiederherstellung` ein, bis Sie die Sitzung schließen (braucht libguestfs,
+    Reiter **Software**).
+
+Was nicht heil zurückkommt, sagt der Lauf: lassen sich einzelne Dateien nicht zurückholen, nennt
+er jede und heißt „gescheitert“ — alles andere ist zurück. Dünn besetzte Dateien (etwa Abbilder
+von Platten) kommen ab Agent 10.12 dünn zurück und belegen nicht ihre volle Länge.
 
 An den Ursprung kommt nicht zurück (ab Agent 9.1; ein älterer Agent bekommt den Auftrag nicht):
 - nie: der Agent von maxsedo, die Daten des Hubs, wenn er auf diesem Host läuft (er schreibt
@@ -1015,11 +1271,101 @@ Die Stände eines Hosts, der nicht mehr läuft, liest und holt ein anderer Host
 Von Hand: ein mitgesichertes Image liegt im Stand als `<image-id>.tar` und wird mit
 `docker load -i <datei>` geladen.
 
+### Ein Host auf leere oder neue Hardware (Linux)
+Aus einem Stand des Umfangs **Systemabbild** kommt ein ganzer Host zurück — auf dieselbe Maschine
+mit leeren Platten oder auf eine andere:
+
+1. **Das Rettungsmedium holen:** unter **Wiederherstellen** am Stand **Systemabbild holen**, über
+   einen Host, der läuft („Lesen und zurückholen über“). Im Ordner liegt `maxsedo-rettung.iso`;
+   auf einen Stick schreiben oder als CD einlegen.
+2. **Den Rettungscode ausstellen** (Administrator, **Rettung** am Lauf des Systemabbilds): 16
+   Zeichen, zwei Stunden gültig bis zur ersten Verbindung, widerrufbar.
+3. **Die Maschine vom Medium starten,** als `root` anmelden und `rear recover` aufrufen. Das Medium
+   fragt nach dem Rettungscode, prüft Hub, Zugang und Stand, bevor es etwas anlegt, legt dann die
+   Platten wie im Original an (Partitionen mit denselben Kennungen), holt den Stand über den Hub
+   zurück und richtet den Start ein (auch UEFI mit Secure Boot). Der Hub muss von dort erreichbar
+   sein.
+4. **Neu starten.** Der Agent meldet sich mit einem neuen Token; erst damit verliert das alte
+   seine Gültigkeit. Der Host läuft mit seinen Diensten und Containern weiter und sichert in
+   dasselbe Repository.
+
+Auf **anderer Hardware** trägt die Netzwerkkarte eine andere MAC-Adresse. Bindet die
+Netzkonfiguration des Hosts sein Netz an die alte (netplan mit `match: macaddress`, wie
+cloud-init es anlegt, systemd-networkd, NetworkManager), stand der Host nach der Rettung ohne
+Netz da. Ab Agent 10.12 ersetzt die Rettung die Adresse in diesen Dateien, wenn es eindeutig ist —
+genau eine genannte Karte fehlt, genau eine vorhandene ist ungenannt — und sagt es; sonst nennt
+sie die Datei, die von Hand anzupassen ist. Adressen, die das System selbst vergibt (eine Brücke,
+ein Bond, eine geklonte Adresse), bleiben dabei, wie sie sind. Eine **Swap-Datei** schreibt die
+Rettung aus: die Dateien kommen dünn besetzt zurück, und eine Swap-Datei mit Löchern nähme der
+Kernel nicht an. Ein Rettungsmedium trägt den Agenten seines Stands: beides gilt für
+Systemabbilder, die mit Agent 10.12 oder neuer gesichert sind.
+
+Solange das Original noch läuft, starten Sie die zurückgeholte Maschine nicht im selben Netz:
+beide tragen denselben Namen und dieselbe Adresse.
+
+### Ein Windows-Host auf leere oder neue Hardware
+Das Systemabbild eines Windows Servers ist ein Abbild der Windows Server-Sicherung: EFI-Partition,
+Systemlaufwerk und Wiederherstellungspartition. Zurück kommt es mit der Wiederherstellung von
+Windows; maxsedo stellt dafür den Ordner bereit (gemessen an Windows Server 2025, in eine leere
+Maschine):
+
+1. **Das Abbild holen:** unter **Wiederherstellen** am Stand **Systemabbild holen**, über einen
+   Host, der läuft („Lesen und zurückholen über“) — auch ein Linux-Host —, in einen neuen Ordner.
+   Darin liegt `WindowsImageBackup`; der Lauf nennt den Befehl für Schritt 4 mit Version und
+   Rechnername.
+2. **Den Ordner erreichbar machen:** `WindowsImageBackup` an die Wurzel eines Datenträgers kopieren
+   (etwa eine USB-Platte mit NTFS) oder den Ordner im Netz freigeben (SMB, unter Linux mit Samba).
+   `WindowsImageBackup` muss an der Wurzel des Laufwerks oder der Freigabe liegen.
+3. **Die Maschine vom Installationsmedium von Windows Server starten** und mit Umschalt+F10 die
+   Eingabeaufforderung öffnen. Für eine Freigabe startet `wpeinit` das Netz, und
+   `net use \\rechner\freigabe /user:benutzer *` meldet an.
+4. **Zurückholen:** `wbadmin start sysrecovery -version:<Version> -backupTarget:<Laufwerk oder
+   \\rechner\freigabe> -machine:<Rechner> -restoreAllVolumes -recreateDisks`. Der Befehl legt die
+   Platten neu an — was darauf liegt, geht verloren — und holt die Volumes zurück. Welche Versionen
+   am Ort liegen, zeigt `wbadmin get versions -backupTarget:<…> -machine:<Rechner>`.
+5. **Neu starten** (`wpeutil reboot`) und dabei nicht wieder vom Medium starten.
+
+Die Platte der Maschine muss mindestens so groß sein wie die des Originals.
+
+**Kehrt die Firmware nach dem Neustart sofort in ihr Menü zurück,** weist Secure Boot den
+Startlader ab: ein aktuelles Windows startet mit einem Lader, der mit dem Zertifikat „Windows UEFI
+CA 2023“ signiert ist, und eine Firmware, die nur die Zertifikate von 2011 kennt, lädt ihn nicht.
+Dieselbe Maschine mit neuer Platte kennt das Zertifikat schon, es liegt im Speicher der Firmware —
+dort startet das zurückgeholte System mit Secure Boot. Auf einer Maschine, deren Firmware es nicht
+kennt, startet es mit ausgeschaltetem Secure Boot.
+
+Auch hier gilt: solange das Original noch läuft, starten Sie die zurückgeholte Maschine nicht im
+selben Netz. Beide tragen denselben Namen und dieselbe Adresse, und ihr Agent meldet sich mit
+demselben Token.
+
+### Ein beschädigtes Repository
+**Prüfen** mit Daten liest jede Datei des Repositorys gegen ihre Prüfsumme und nennt, was am
+Speicher beschädigt ist (die Prüfung nur der Struktur findet verfälschte Daten nicht). Die
+übrigen Stände bleiben lesbar: beim Zurückholen nennt der Lauf jede Datei, die nicht heil
+ankommt, und holt alle anderen — falsche Daten kommen nie still zurück.
+
+Repariert wird von Hand mit restic, mit den Angaben aus dem Notfall-Kit; maxsedo löscht nichts aus
+einem Repository, das es nicht selbst vergessen hat:
+
+```sh
+restic check --read-data                 # nennt die beschädigten Dateien („pack …“) und die Befehle
+restic repair packs <kennung>            # rettet daraus, was lesbar ist, und entfernt die Datei
+restic repair snapshots --forget         # schreibt die betroffenen Stände ohne die verlorenen Inhalte neu
+restic check --read-data                 # danach ohne Fehler
+```
+
+Die reparierten Stände bekommen neue Kennungen; Dateien, deren Inhalt verloren ist, fehlen darin
+ganz oder teilweise — restic nennt jede. Liegen sie am Host noch, bringt sie die nächste Sicherung
+wieder ins Repository. Liegt die beschädigte Datei in einer zweiten Kopie (3-2-1) heil vor, kopieren
+Sie sie stattdessen von dort an ihren Ort zurück.
+
 ### Schlüssel und Notfall
 - **Notfall-Kit** (Administrator, unter **Backup → Ziele**, mit dem Passwort des Kontos bestätigt):
   eine Textdatei `maxsedo-notfall-kit-<JJJJ-MM-TT>.txt`.
-  - Teil 1: je Ziel Art, Ort, Passwort des Ziels und die Zugangsvariablen, bei SFTP Port und
-    privater Schlüssel, bei SMB, WebDAV, Google Drive und OneDrive die Konfiguration für rclone; je
+  - Teil 1: je Ziel Art, Ort, Passwort des Ziels und die Zugangsvariablen, bei SFTP Port,
+    privater Schlüssel und (ab 10.12) der bestätigte Schlüssel des Servers als Zeile für
+    `known_hosts`, bei SFTP mit Benutzer und Passwort, SMB, Google Drive und OneDrive
+    die Konfiguration für rclone; je
     Repository seine Adresse und sein Passwort; dazu die Befehle für restic.
   - Teil 2, getrennt aufzubewahren: der Schlüssel der Zugangsdaten des Hubs (Abschnitt 6).
 
@@ -1030,12 +1376,12 @@ Von Hand: ein mitgesichertes Image liegt im Stand als `<image-id>.tar` und wird 
   dann gilt es, und erst danach entfernt er das alte. Danach öffnet weder das alte noch das aus dem
   Passwort des Ziels abgeleitete Passwort das Repository — das neue steht im Notfall-Kit. Lässt
   sich ein alter Schlüssel nicht entfernen, bleibt er gültig, und die nächste Erneuerung entfernt
-  ihn mit. Nur bei „Wer bewahrt auf?" = maxsedo und ohne laufenden Lauf.
+  ihn mit. Nur bei „Alte Sicherungen entfernen“ = maxsedo und ohne laufenden Lauf.
 - **Repository einbinden** (Administrator, ab Agent 9.6): ein Repository, das unter einem Ziel
   liegt, dem Hub aber unbekannt ist — etwa die Stände eines Hosts aus einer früheren Installation
   von maxsedo. Anzugeben sind der Name des Ordners am Ziel (die Kennung des alten Hosts) und, wenn
   es nicht aus dem Passwort dieses Ziels abgeleitet ist, sein Passwort (aus dem Notfall-Kit). Ein
-  Host öffnet es nur lesend und legt kein fehlendes an. Danach steht es unter **Stände** und lässt
+  Host öffnet es nur lesend und legt kein fehlendes an. Danach steht es unter **Wiederherstellen** und lässt
   sich auf jeden Host zurückholen.
 
 ### Ohne maxsedo zurückholen
@@ -1058,25 +1404,47 @@ rm repo-passwort
 ```
 
 Der Aufruf von Python fragt nach dem Passwort des Ziels und legt das abgeleitete in die Datei
-`repo-passwort`, die nur Sie lesen können.
+`repo-passwort`, die nur Sie lesen können. Hat das Ziel kein Passwort, bestätigen Sie die Frage
+leer mit der Eingabetaste.
 
-Die Adresse hinter `-r` ist die des Ziels mit der Kennung des Hosts am Ende: bei einem Pfad auf dem
-Host `<pfad>/<host-id>`, bei einem REST-Server `rest:https://<rechner>/<host-id>/`, bei S3
-`s3:https://<endpunkt>/<bucket>/<pfad>/<host-id>`. Bei SMB, WebDAV, Google Drive und OneDrive geht
+Die Adresse hinter `-r` ist die des Ziels mit der Kennung des Hosts am Ende: bei einem Datenträger
+`<pfad>/<host-id>`, bei einem REST-Server `rest:https://<rechner>/<host-id>/`, bei Amazon S3
+`s3:https://<endpunkt>/<bucket>/<pfad>/<host-id>`, bei Backblaze B2 `b2:<bucket>:<pfad>/<host-id>`.
+Bei SMB und Google Drive geht
 restic über rclone: die Konfiguration aus dem Notfall-Kit in eine Datei, `RCLONE_CONFIG=<datei>`,
-Adresse `rclone:maxsedo:<freigabe>/<ordner>/<host-id>` (SMB), `rclone:maxsedo:<host-id>` (WebDAV),
-`rclone:maxsedo:<ordner>/<host-id>` (Google Drive, OneDrive).
+Adresse `rclone:maxsedo:<freigabe>/<ordner>/<host-id>` (SMB),
+`rclone:maxsedo:<ordner>/<host-id>` (Google Drive, SFTP mit Benutzer und Passwort — dort
+steht in der Konfiguration statt `<known_hosts>` der Pfad einer Datei mit dem Schlüssel des Servers,
+etwa der Ausgabe von `ssh-keyscan -p <port> <server>`, nachdem Sie den Fingerabdruck verglichen haben).
 
 ### Windows-Hosts
 Auf einem Windows Server sichert maxsedo Ordner und ganze Laufwerke (`C:\Daten`, `D:\`) mit einer
-Schattenkopie (VSS): auch geöffnete Dateien kommen in einem gleichen Stand an. Ein Pfad auf dem
-Host als Ziel ist ein Ordner, ein ganzes Laufwerk (`F:\`, etwa eine eigene USB-Platte) oder eine
+Schattenkopie (VSS): auch geöffnete Dateien kommen in einem gleichen Stand an. Ein Datenträger
+als Ziel ist ein Ordner, ein ganzes Laufwerk (`F:\`, etwa eine eigene USB-Platte) oder eine
 Freigabe (`\\nas\backup`) — nie auf der Platte des Systems, nie auf derselben Platte wie eine
 gesicherte Quelle (das prüft jeder Lauf) und nie über eine Verknüpfung (Junction, symbolischer
-Link). SMB mit eigenem Benutzer, WebDAV, Google Drive und OneDrive gehen wie unter Linux. Zurückgeholt
+Link). SMB mit eigenem Benutzer und Google Drive gehen wie unter Linux. Zurückgeholt
 wird in einen neuen Ordner unter `C:\maxsedo-wiederherstellung`, den nur Administratoren lesen, an
 den Ursprung, auch „genau auf den Stand". Befehle davor und danach laufen in PowerShell. Container,
 Datenbank-Dumps und den Plan „Der Hub selbst" gibt es auf Windows nicht.
+
+Nie Teil einer Sicherung ist, was Windows selbst führt und was sich nicht zurückholen ließe: an der
+Wurzel jedes Laufwerks Schattenkopien, Auslagerungsdatei, Ruhezustand und Papierkorb, und in jedem
+Benutzerprofil der Ordner `AppData\Local\Microsoft\WindowsApps`. Dort liegen die
+App-Ausführungsaliase (`winget.exe`, `wt.exe`, `python.exe`): Verknüpfungen ohne Inhalt, die Windows
+je installierter App selbst anlegt. „Genau auf den Stand“ lässt sie am Host stehen.
+
+Legt Windows keine Schattenkopie an (der Dienst „Volumeschattenkopie“ ist abgeschaltet oder
+gestört), sichert maxsedo trotzdem: es liest die Dateien, wie sie gerade sind. Der Lauf nennt
+„Ohne Schattenkopie gelesen: C:“, der Stand zählt als lückenhaft (was geöffnet war, kann darin
+uneinheitlich sein), die Aufbewahrung ruht, und Benachrichtigung und Ping melden es — bis ein
+Stand mit Schattenkopie gelingt. Prüfen Sie dann am Host den Dienst und `vssadmin list writers`.
+
+Was unter Windows nicht zurückkommt, wie es war (gemessen an Windows Server 2025): alternative
+Datenströme einer Datei (ADS) fehlen nach dem Zurückholen; ein harter Link kommt als zwei eigene Dateien
+zurück, eine Junction als symbolischer Link auf ihr Ziel; das Attribut „Komprimiert“ geht
+verloren. Inhalt, Zeiten und die eigenen Berechtigungen einer Datei kommen zurück; geerbte
+Berechtigungen ergeben sich am Ziel aus dem Ordner darüber.
 
 ### Was der Agent dafür auf dem Host ablegt
 `/var/lib/maxsedo-agent/backup/` (Windows: `C:\ProgramData\maxsedo-agent\backup\`): der Cache von
@@ -1099,7 +1467,8 @@ weiter; was er noch nicht kann, bietet der Hub für diesen Host nicht an.
 ### Über die Oberfläche
 Voraussetzung: der Rechner des Hubs ist selbst als Host angebunden (das Installskript tut das;
 sonst Abschnitt 2).
-1. Unter **Container** zeigt `maxsedo-hub` „Update verfügbar", sobald es eine neue Version 10.x gibt.
+1. Unter **Container** zeigt `maxsedo-hub` „Update verfügbar", sobald es eine neue Version gibt
+   (mit dem Tag `latest` jede, mit einem festgelegten Tag `10` nur 10.x).
 2. **Deploy** an diesem Container: der Agent des Rechners lädt das neue Image und startet den Hub
    neu. Die Oberfläche verbindet sich danach von selbst wieder.
 3. Je Host **Agent-Update**. Der Agent lädt sein Bundle vom Hub, prüft dessen Signatur mit dem
@@ -1115,8 +1484,29 @@ sudo docker compose pull && sudo docker compose up -d
 
 Danach je Host **Agent-Update**. Was eine Version verlangt, steht in [changelog.md](changelog.md)
 unter „Aktualisieren". Ab 10.1 zeigt der Hub selbst einen Hinweis, wenn es eine neue Version gibt
-(einmal am Tag, abschaltbar unter **Einstellungen → Neue Versionen**). Eine neue Hauptversion kommt nicht über den Tag der bisherigen (`10` bringt
-keine 11): dafür wird der Tag in der Compose-Datei bewusst geändert (für 9 → 10: [changelog.md](changelog.md)).
+(einmal am Tag, abschaltbar unter **Einstellungen → Hub → Neue Versionen**).
+
+### Bei einer Version bleiben
+Die Compose-Datei nennt ab 10.4 den Tag `latest`: er folgt jeder freigegebenen Version, auch einer
+neuen Hauptversion. Aktualisiert wird trotzdem nur, wenn Sie es auslösen (**Deploy** oder `pull` und
+`up -d`). Wer nicht jeder Version folgen will, legt den Tag in einer `compose.override.yml` neben
+`compose.yml` fest — die Compose-Datei selbst bleibt unverändert:
+
+| Tag | folgt |
+|---|---|
+| `latest` | jeder Version, auch 11, 12, … |
+| `10` | jeder Version 10.x; eine neue Hauptversion kommt erst, wenn Sie den Tag ändern |
+| `10.4.0` | keiner: genau diese Version |
+
+```yaml
+services:
+  hub:
+    image: "ghcr.io/maxvelop/maxsedo-hub:10"
+```
+
+Eine Installation von vor 10.4 nennt in ihrer `compose.yml` den Tag `10` und bleibt dabei; wer
+`latest` will, ändert dort die Zeile `image:`. Eine neue Hauptversion ändert oder entfernt
+Verhalten: was sie verlangt, steht vorher in [changelog.md](changelog.md) unter „Aktualisieren".
 
 ### Zurück zu einer früheren Version
 Jede Version bleibt unter ihrem exakten Tag abrufbar. Der Tag steht in einer
@@ -1231,7 +1621,7 @@ Datenbank und `maxsedo-env` mit `secret.key` und der CA —, bei gestopptem Hub
 
 ### Den Hub auf eine neue Maschine umziehen
 Ab 10.1, ohne einen Host neu anzubinden; die Agenten brauchen dafür die Version 10.1.
-1. Am bisherigen Hub: **Einstellungen → Umzug des Hubs → „1. Umzugspaket erstellen“**: eine
+1. Am bisherigen Hub: **Einstellungen → Hub → Umzug des Hubs → „1. Umzugspaket erstellen“**: eine
    Passphrase (mindestens 12 Zeichen) zweimal eingeben, „Paket herunterladen“. Das Paket enthält
    Datenbank, Schlüssel der Zugangsdaten, CA und Zertifikat, verschlüsselt; ohne Passphrase ist es
    unlesbar.

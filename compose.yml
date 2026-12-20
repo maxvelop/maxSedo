@@ -2,9 +2,10 @@
 #
 # Das Installskript (install.sh) legt diese Datei nach /srv/docker/maxsedo; von Hand geht es ebenso.
 # Das Image ist öffentlich, für x86_64 und arm64; es braucht kein Konto und kein Token.
-# Der Tag `10` folgt jeder Version 10.x; ein Wechsel auf 11 ist ein bewusster Schritt (changelog.md).
-# Diese Datei bleibt, wie sie ist: Eigenes und eine bestimmte Version (zurück auf eine frühere)
-# stehen in einer compose.override.yml daneben (installation.md).
+# Der Tag `latest` folgt jeder freigegebenen Version, auch einer neuen Hauptversion (changelog.md nennt,
+# was sie verlangt). Wer festlegen will: `:10` bleibt in der Hauptversion 10, `:10.4.0` bei genau dieser.
+# Diese Datei bleibt, wie sie ist: Eigenes und ein festgelegter Tag stehen in einer
+# compose.override.yml daneben (installation.md, „Bei einer Version bleiben").
 # Die Adresse, unter der die Agenten den Hub erreichen, steht in .env neben dieser Datei:
 #   HUB_HOST=192.0.2.50
 #   TZ=Europe/Berlin        (Zeitzone; ohne Zeile Europe/Berlin)
@@ -14,7 +15,7 @@
 name: maxsedo
 services:
   hub:
-    image: "ghcr.io/maxvelop/maxsedo-hub:10"
+    image: "ghcr.io/maxvelop/maxsedo-hub:latest"
     container_name: maxsedo-hub
     restart: always
     environment:
