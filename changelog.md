@@ -4,6 +4,48 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 10.13.0 — 22.12.2026 · Agent 10.13.0
+
+### Neu
+- **„Plan anlegen“ führt genauer.** Der Assistent fragt zuerst, was nach einem Ausfall wieder da sein
+  soll. Er kennzeichnet eine Art als „Empfohlen“ und nennt den Grund, etwa Container ohne Zeitplan.
+  Vorgewählt ist nichts. Zu jeder Art steht dort, was enthalten ist, was nicht, und wie es
+  zurückkommt. Am Ende nennt er, was auf dem Host weiterhin ohne Zeitplan ist.
+- **Sechs Schritte statt fünf:** Projekte, VMs und Ordner haben einen eigenen Schritt „Auswahl“.
+- **Datenbanken:** Der Assistent nennt die Datenbanken in Ihrer Auswahl und erklärt den Export
+  (Dump). Läuft eine Datenbank während der Sicherung weiter und wird nicht exportiert, warnt er.
+- **Hinweis nach einem Update des Hubs:** Eine offene Seite sagt, dass sie noch von der vorigen
+  Version stammt. „Neu laden“ holt die neue; von selbst lädt sie nie neu, Eingaben bleiben erhalten.
+- **Erklärungen an Ort und Stelle:** Konsole und Remote-Desktop sagen, wofür sie da sind; Snapshots und
+  Prüfpunkte einer VM sagen, dass sie keine Sicherung ersetzen; beim Systemabbild eines
+  Windows-Hosts steht, was `WindowsImageBackup` ist.
+
+### Geändert
+- **Klarere Namen.** Vorhandene Pläne sichern dasselbe wie vorher, nur die Namen sind neu:
+
+  | Bis 10.12 | Ab 10.13 |
+  |---|---|
+  | Der ganze Host | Alle Dateien des Hosts |
+  | Docker-Projekte und Container | Docker-Anwendungen |
+  | Systemabbild | Ganze Maschine (Systemabbild) |
+  | pausieren, stoppen, läuft weiter | Kurz anhalten, Beenden und neu starten, Weiterlaufen lassen |
+  | VNC-Konsole (Reiter am Host) | Konsole (Bildschirm) |
+  | Remote-Desktop (Reiter am Host) | Remote-Desktop (Anmeldung) |
+
+  „Der ganze Host“ war irreführend: Mit diesen Dateien allein startet keine Maschine. Dafür ist
+  „Ganze Maschine (Systemabbild)“ da.
+
+### Behoben
+- **Das Band „maxsedo … ist verfügbar“** blieb nach dem Update in einem offenen Tab stehen, bis man
+  neu lud. Es verschwindet jetzt, sobald sich die Seite wieder verbindet.
+- Am Telefon passt die Schrittleiste geführter Dialoge in eine Zeile, und ein neuer Schritt beginnt
+  oben.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren. Einen Tab, der beim Update offen ist, einmal neu laden; der Hinweis
+  darauf erscheint erst ab dem nächsten Update von selbst.
+- Die Datenbank ändert sich nicht.
+
 ## 10.12.4 — 22.12.2026 · Agent 10.12.4
 
 ### Behoben

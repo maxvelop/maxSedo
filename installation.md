@@ -548,9 +548,11 @@ braucht Agent 9.4):
   weil der Agent des Hosts neu startet —, verbindet die Konsole ab 10.8 von selbst neu (bis zu
   achtmal, in wachsenden Abständen).
 - **Die VM als Host:** ist die VM selbst als Host angebunden, steht ihre Konsole ab 10.8 auch auf
-  ihrer Host-Seite, als Reiter **VNC-Konsole** (bei Hyper-V **Konsole**) — so bleibt etwa ein
+  ihrer Host-Seite, als Reiter **Konsole (Bildschirm)** — so bleibt etwa ein
   Neustart des Hosts im Blick. Zugeordnet wird über die MAC-Adresse ihrer Netzkarte. Ein
-  Windows-Gast mit Agent zeigt auf der Seite der VM dazu **Remote-Desktop**.
+  Windows-Gast mit Agent zeigt auf der Seite der VM dazu **Remote-Desktop**. Die Konsole ist der
+  Bildschirm der VM: Sie geht auch beim Start, ohne Netzwerk und wenn das Betriebssystem nicht mehr
+  reagiert. Remote-Desktop ist eine Anmeldung am laufenden Windows.
 - **Schalten:** starten, herunterfahren (auf Wunsch mit Frist, danach hart aus), neu starten,
   Reset, pausieren und fortsetzen, **Speichern** (der Zustand auf die Platte, die VM ist aus und
   kehrt beim Start dorthin zurück), ausschalten.
@@ -567,7 +569,8 @@ braucht Agent 9.4):
   **Umbenennen** und **Vorlage**.
 - **Snapshots:** anlegen, zurücksetzen (mit dem eingetippten Namen; der Stand danach ist weg) und
   löschen — als interne Snapshots in qcow2; eine VM mit einer Platte in einem anderen Format
-  bekommt keine, die Seite nennt den Grund. Eine UEFI-NVRAM als Rohdatei stellt „NVRAM umstellen“
+  bekommt keine, die Seite nennt den Grund. Ein Snapshot liegt in den Platten der VM und ersetzt
+  keine Sicherung (Abschnitt „Pläne“). Eine UEFI-NVRAM als Rohdatei stellt „NVRAM umstellen“
   (ausgeschaltet) auf qcow2 um.
 - **Klonen**, ausgeschaltet; der Klon bekommt neue MAC-Adressen. Von einer **Vorlage** auch als
   **verknüpfter Klon**: seine Platten sind schlanke Schichten über denen der Vorlage. Eine Vorlage
@@ -700,7 +703,7 @@ Windows:
   Öffnen selbst (einige Sekunden). Ohne ConPTY läuft das Terminal zeilenweise und nennt den Grund.
   An Windows Server 2019 verschluckt die Eingabezeile von PowerShell (PSReadLine 2.0.0) ein
   eingegebenes „€“; in `cmd` oder nach `Remove-Module PSReadLine` kommt es an.
-- **Remote-Desktop** (Agent 9.5): der Desktop des Hosts im Browser, angemeldet mit einem
+- **Remote-Desktop (Anmeldung)** (Agent 9.5): der Desktop des Hosts im Browser, angemeldet mit einem
   Windows-Konto, das sich per Remote-Desktop anmelden darf; die Anmeldung geht vom Browser zum Host,
   der Hub sieht kein Passwort. maxsedo verbindet über den Agenten am Host selbst — die Firewall darf
   RDP aus dem Netz gesperrt lassen. Zwischenablage, Tastenkombinationen, die Auflösung nach der
@@ -738,7 +741,7 @@ Host wird nichts installiert. Für ein Ziel über SFTP braucht der Host den SSH-
 Wer was darf:
 - **Leser** sieht Pläne, Läufe, Stände, das Lagebild und den Wochenbericht.
 - **Bediener** legt Pläne an, startet Läufe, holt zurück und sieht den Ordnerbaum eines Hosts.
-- **Administrator** legt Ziele an und ändert sie, legt den Plan „Der Hub selbst" an, trägt eine neue
+- **Administrator** legt Ziele an und ändert sie, legt den Plan „maxsedo selbst“ an, trägt eine neue
   Ping-Adresse ein, lädt aus einem Stand herunter, erneuert Schlüssel, bindet Repositorys ein, holt
   das Notfall-Kit und sendet den Wochenbericht von Hand.
 
@@ -966,7 +969,7 @@ Ordner gemessen, eine Sicherung dorthin noch nicht.
 - **Ohne Passwort** sind die Sicherungen nicht geschützt: wer an den Speicher kommt und die Kennung
   des Hosts kennt (sie ist der Name des Ordners), kann sie mit dem Aufruf unter „Ohne maxsedo
   zurückholen“ lesen. Die Liste der Ziele sagt es je Ziel. Für einen Speicher außer Haus oder einen,
-  den andere mitbenutzen, setzen Sie ein Passwort. Der Plan „Der Hub selbst“ verlangt ein Ziel mit
+  den andere mitbenutzen, setzen Sie ein Passwort. Der Plan „maxsedo selbst“ verlangt ein Ziel mit
   Passwort: in seinem Stand liegen die Datenbank und der Schlüssel der CA.
 - **Je Host ein eigenes Passwort:** aus dem Passwort des Ziels leitet maxsedo für jeden Host das
   Passwort seines Repositorys ab. Ein Host bekommt nur dieses; die Sicherung eines anderen Hosts
@@ -998,38 +1001,72 @@ Ein **Stand** ist das Ergebnis einer gelungenen Sicherung: die Daten, wie sie zu
 waren. Übertragen wird nur, was sich seit dem letzten Stand geändert hat; trotzdem lässt sich jeder
 Stand vollständig wiederherstellen. Die Stände eines Hosts stehen im Reiter **Wiederherstellen**.
 
-**Plan anlegen** führt in fünf Schritten (ab 10.6):
+**Welcher Plan wofür** (ab 10.13 mit diesen Namen):
 
-1. **Umfang:** der Host und was gesichert wird. Jede Wahl sagt, was im Notfall damit zurückzuholen
-   ist — einzelne Ordner, ein Container samt Daten, eine ganze VM oder der Host auf neuer Hardware.
-2. **Ziel:** eines der Ziele, oder von hier aus ein neues anlegen; auf Wahl eine zweite Kopie an
+| Was nach einem Ausfall wieder da sein soll | Umfang des Plans | Nicht enthalten |
+|---|---|---|
+| Eine Anwendung in Docker mit ihren Daten und Datenbanken | **Docker-Anwendungen** | Betriebssystem, Dateien außerhalb der Container |
+| Eine virtuelle Maschine | **Virtuelle Maschinen** (Plan am Host, auf dem sie läuft) | der Host selbst; VMs, die nicht gewählt sind |
+| Einzelne Ordner, etwa eine Freigabe | **Ausgewählte Ordner** | alles andere |
+| Irgendeine Datei des Hosts | **Alle Dateien des Hosts** | Partitionen und Startbereich: Mit diesen Dateien allein startet keine Maschine |
+| Die startfähige Maschine auf leerer Hardware | **Ganze Maschine (Systemabbild)** | Platten von VMs; unter Windows Laufwerke, die Windows nicht zum Starten braucht (etwa `D:`); unter Linux Datenträger unter `/mnt` und `/media` |
+| maxsedo mit Hosts, Plänen und Konten | **maxsedo selbst** | der Schlüssel aus dem Notfall-Kit |
+
+Ein Plan sichert genau eine dieser Arten; für einen Host lassen sich mehrere Pläne anlegen. Für einen
+physischen Docker-Host sind das zum Beispiel „Docker-Anwendungen“ jede Nacht und „Ganze Maschine
+(Systemabbild)“ jede Woche.
+
+**Plan anlegen** führt in sechs Schritten (ab 10.13):
+
+1. **Umfang:** der Host und die Art der Sicherung. Vorgewählt ist nichts. maxsedo kennzeichnet eine
+   Art als **Empfohlen** und nennt den Grund, etwa Container, die in keinem Zeitplan sind. Unter der
+   Wahl steht, was enthalten ist, was nicht, und wie es zurückkommt.
+2. **Auswahl:** die Projekte, VMs oder Ordner, dazu **Ausnahmen** und die Schätzung der Größe. Bei
+   Docker-Anwendungen nennt maxsedo die Datenbanken, die es in Ihrer Auswahl erkennt.
+3. **Ziel:** eines der Ziele, oder von hier aus ein neues anlegen; auf Wahl eine zweite Kopie an
    einem anderen Ziel.
-3. **Zeitplan:** wann gesichert wird, und was währenddessen geschieht: der Host läuft weiter;
-   Container laufen weiter, werden angehalten oder gestoppt, wie Sie es wählen (unten, „Wie gelesen
-   wird“).
-4. **Aufbewahrung:** wie lange Stände bleiben — **Standard** (7 Tage, 4 Wochen, 12 Monate), **Kurz**
+4. **Zeitplan:** wann gesichert wird, und was währenddessen geschieht: Der Host läuft weiter;
+   Container laufen weiter, werden kurz angehalten oder beendet und neu gestartet, wie Sie es
+   wählen (unten, „Wie gelesen wird“).
+5. **Aufbewahrung:** wie lange Stände bleiben — **Standard** (7 Tage, 4 Wochen, 12 Monate), **Kurz**
    (7 Tage, 4 Wochen), **Lang** (14 Tage, 8 Wochen, 24 Monate, 5 Jahre), **Alles behalten** oder
    **Eigene** Stufen. Unter **Erweitert**: Prüfung des Repositorys, Probe-Wiederherstellung,
    Wartungsfenster, Befehle vor und nach dem Lauf, Totmann-Ping.
-5. **Prüfen:** der Name (ein Vorschlag aus Host und Umfang), die Zusammenfassung in Sätzen und auf
-   Wahl „Nach dem Anlegen sofort sichern“.
+6. **Prüfen:** der Name (ein Vorschlag aus Host und Umfang), die Zusammenfassung mit dem, was nicht
+   enthalten ist, und was auf diesem Host danach weiterhin ohne Zeitplan ist; auf Wahl „Nach dem
+   Anlegen sofort sichern“.
 
-Dazu im Schritt „Umfang“:
+Begriffe, die leicht zu verwechseln sind:
+- **Projekt:** eine Anwendung mit allem, was zu ihr gehört, etwa ein Webshop mit seiner Datenbank
+  (eine Compose-Datei, ein oder mehrere Container). Ist das Projekt gewählt, sind alle seine
+  Container dabei, auch später hinzugefügte.
+- **Export einer Datenbank (Dump):** Die Datenbank schreibt ihren Inhalt selbst in eine Datei. Eine
+  laufende Datenbank ändert ihre Dateien ständig; eine einfache Kopie davon kann unbrauchbar sein,
+  der Export nicht.
+- **Schnappschuss des Dateisystems:** ein Hilfsmittel während eines Laufs, damit alle Dateien vom
+  selben Zeitpunkt stammen. Er wird danach entfernt und ist keine Sicherung.
+- **Snapshot (libvirt) und Prüfpunkt (Hyper-V) einer VM:** ein Rücksprungpunkt, etwa vor einem
+  Update. Er liegt auf demselben Host wie die VM und geht mit ihm verloren. Er ersetzt keinen Plan.
+- **WindowsImageBackup:** der Ordner, in dem Windows Server ein Systemabbild ablegt. maxsedo überträgt
+  ihn bei jeder Sicherung an das Ziel und entfernt ihn vom Host. Im Notfall holt **Systemabbild
+  holen** ihn zurück („Ein Windows-Host auf leere oder neue Hardware“).
+
+Dazu im Schritt „Auswahl“:
 - **Ordnerbaum:** Ordner und Ausschlüsse wählt man im Baum des Hosts (höchstens 2000 Einträge je
   Ordner); `/proc` und `/sys` zeigt er nicht.
 - **Größe schätzen:** der Host zählt nach den Regeln, mit denen restic liest (Ausschlüsse,
   Cache-Ordner mit `CACHEDIR.TAG`, beim ganzen Host die Grenze des Dateisystems), höchstens 45 s
   und 5 000 000 Einträge, und nennt die zwölf größten Ordner. Gezählt wird vor Deduplizierung und
-  Kompression; harte Links einmal. Den Plan „Der Hub selbst" schätzt er nicht.
+  Kompression; harte Links einmal. Den Plan „maxsedo selbst“ schätzt er nicht.
 
 Der Umfang:
-- **Der ganze Host:** die Systemwurzel und jeder Datenträger mit Daten. Nie dabei sind `/proc`,
-  `/sys`, `/dev`, `/run` und das Ziel selbst; die Vorgabe der Ausschlüsse lässt weg, was sich neu
+- **Alle Dateien des Hosts** (bis 10.12 „Der ganze Host“): die Systemwurzel und jeder Datenträger mit
+  Daten. Nie dabei sind `/proc`, `/sys`, `/dev`, `/run` und das Ziel selbst; die Vorgabe der Ausschlüsse lässt weg, was sich neu
   erzeugen lässt (Wegwerf-Ordner, die Schichten von Docker, Platten virtueller Maschinen) und ist
   änderbar. Docker-Volumes bleiben in der Sicherung. Was ein Container außerhalb seiner Volumes
   geschrieben hat, liegt in den Schichten — das sichert ein Plan für Container.
-- **Ordner:** gewählte Ordner und Dateien, höchstens 50.
-- **Container:** je Container sein Projektordner, seine Volumes und eingehängten Ordner, seine
+- **Ausgewählte Ordner:** gewählte Ordner und Dateien, höchstens 50.
+- **Docker-Anwendungen:** je Container sein Projektordner, seine Volumes und eingehängten Ordner, seine
   Beschreibung (`docker inspect`) und seine schreibbare Schicht. Nutzt Docker den Image-Store von
   containerd (die Vorgabe ab Docker 29), kennt der Agent diese Schicht nur bei einem laufenden
   Container; für einen gestoppten sagt es eine Zeile des Laufs. Sein Image kommt nach Wahl mit:
@@ -1042,8 +1079,8 @@ Der Umfang:
   Aufbewahrung ruht (bis 10.12.1 stand ein leerer Ordner im Stand, und der Lauf galt als gelungen).
   Hängt ein Container Systembäume des Hosts ein (`/`, `/etc`, `/var/log`, `/boot` und ähnliche, wie
   ein Monitor), sind sie nicht seine Daten und bleiben draußen; die Zeile des Laufs nennt sie. Den
-  Host sichert ein Plan „Der ganze Host". Der Container von maxsedo selbst gehört nie dazu.
-- **Systemabbild:** der ganze Host samt Aufbau seiner Platten, für die Rückkehr auf leere oder
+  Host sichert ein Plan „Alle Dateien des Hosts“. Der Container von maxsedo selbst gehört nie dazu.
+- **Ganze Maschine (Systemabbild):** der Host samt Aufbau seiner Platten, für die Rückkehr auf leere oder
   neue Hardware. Unter Linux mit Relax-and-Recover (ReaR): im Stand liegt ein Rettungsmedium, das
   die Platten wie im Original anlegt und den Stand über maxsedo zurückholt; dafür stellt der
   Administrator einen Rettungscode aus. Unter Windows über die Windows Server-Sicherung (zurück:
@@ -1061,14 +1098,14 @@ Der Umfang:
   Eine ausgeschaltete VM wird nur lesend geöffnet; bis ihre Platten gelesen sind, lässt sie sich
   nicht starten. Welcher Fall galt, nennt eine Zeile des Laufs. Der Host braucht dafür `qemu-img`
   und `qemu-storage-daemon` (Reiter **Software**, „Voraussetzungen“).
-- **Der Hub selbst** (Abschnitt 6).
+- **maxsedo selbst** (Abschnitt 6).
 
 Wie gelesen wird:
-- **Während des Lesens** läuft ein Container weiter, wird angehalten oder gestoppt und danach
-  fortgesetzt. Ein Befehl vor dem Lauf und einer danach laufen auf dem Host; der danach läuft nach
+- **Während des Lesens** läuft ein Container weiter („Weiterlaufen lassen“), wird angehalten („Kurz
+  anhalten“, die Vorgabe) oder gestoppt („Beenden und neu starten“) und danach fortgesetzt. Ein Befehl vor dem Lauf und einer danach laufen auf dem Host; der danach läuft nach
   jedem Ausgang, `$MAXSEDO_BACKUP_STATUS` nennt ihn (`fertig`, `gescheitert`, `abgebrochen`). Der
   Container von maxsedo selbst läuft immer weiter.
-- **Datenbanken als Dump** (Container-Pläne auf Linux, ab Agent 9.6): Postgres, MySQL/MariaDB,
+- **Datenbanken zusätzlich exportieren (Dump)** (Container-Pläne auf Linux, ab Agent 9.6): Postgres, MySQL/MariaDB,
   MongoDB und Redis sichert der Agent im laufenden Betrieb mit ihrem eigenen Werkzeug, bevor er
   Container anhält — je Datenbank ein eigener Stand, der sich einspielen lässt:
 
@@ -1426,7 +1463,7 @@ gesicherte Quelle (das prüft jeder Lauf) und nie über eine Verknüpfung (Junct
 Link). SMB mit eigenem Benutzer und Google Drive gehen wie unter Linux. Zurückgeholt
 wird in einen neuen Ordner unter `C:\maxsedo-wiederherstellung`, den nur Administratoren lesen, an
 den Ursprung, auch „genau auf den Stand". Befehle davor und danach laufen in PowerShell. Container,
-Datenbank-Dumps und den Plan „Der Hub selbst" gibt es auf Windows nicht.
+Datenbank-Dumps und den Plan „maxsedo selbst“ gibt es auf Windows nicht.
 
 Nie Teil einer Sicherung ist, was Windows selbst führt und was sich nicht zurückholen ließe: an der
 Wurzel jedes Laufwerks Schattenkopien, Auslagerungsdatei, Ruhezustand und Papierkorb, und in jedem
@@ -1458,11 +1495,11 @@ zurück.
 
 ## 4. Aktualisieren
 
-Hub und Agenten gehören zusammen: erst den Hub, dann die Agenten. Der Agent hat eine eigene
-Versionsnummer und steigt nur, wenn sich an ihm etwas ändert; welcher Agent zu einem Hub gehört,
-nennt der [Changelog](changelog.md) je Version (8.10.0: Agent 8.8.0). Hat ein Host einen älteren,
-bietet das Menü seiner Seite **Agent-Update auf <Version>** an. Ein Agent mit älterer Version läuft
-weiter; was er noch nicht kann, bietet der Hub für diesen Host nicht an.
+Hub und Agenten gehören zusammen: erst den Hub, dann die Agenten. Seit 10.6 trägt der Agent dieselbe
+Versionsnummer wie der Hub; davor nennt der [Changelog](changelog.md) je Version, welcher Agent
+dazugehört (8.10.0: Agent 8.8.0). Hat ein Host einen älteren, bietet das Menü seiner Seite
+**Agent-Update auf <Version>** an. Ein Agent mit älterer Version läuft weiter; was er noch nicht
+kann, bietet der Hub für diesen Host nicht an.
 
 ### Über die Oberfläche
 Voraussetzung: der Rechner des Hubs ist selbst als Host angebunden (das Installskript tut das;
@@ -1470,7 +1507,8 @@ sonst Abschnitt 2).
 1. Unter **Container** zeigt `maxsedo-hub` „Update verfügbar", sobald es eine neue Version gibt
    (mit dem Tag `latest` jede, mit einem festgelegten Tag `10` nur 10.x).
 2. **Deploy** an diesem Container: der Agent des Rechners lädt das neue Image und startet den Hub
-   neu. Die Oberfläche verbindet sich danach von selbst wieder.
+   neu. Die Oberfläche verbindet sich danach von selbst wieder; ab 10.13 weist ein Band darauf hin,
+   dass die offene Seite noch von der vorigen Version stammt. **Neu laden** holt die neue.
 3. Je Host **Agent-Update**. Der Agent lädt sein Bundle vom Hub, prüft dessen Signatur mit dem
    Schlüssel des Hosts und schaltet erst um, wenn der Hub den neuen Stand bestätigt; sonst läuft
    der vorige weiter.
@@ -1547,7 +1585,7 @@ Zeile `image` aus der `compose.override.yml` nehmen und `sudo docker compose up 
 
 
 ## 6. Sicherung des Hubs
-Der Hub sichert sich selbst über einen Plan mit dem Umfang **Der Hub selbst** (ab 9.6). Den legt
+Der Hub sichert sich selbst über einen Plan mit dem Umfang **maxsedo selbst** (ab 9.6). Den legt
 der Administrator auf dem Host an, auf dem der Container des Hubs läuft; dieser Host braucht einen
 Agenten ab 9.6 und Linux. Zeitplan, Aufbewahrung, Prüfung, Kopie und Ping wie bei jedem Plan
 (Abschnitt 3).
