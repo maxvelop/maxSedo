@@ -4,6 +4,19 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 10.12.4 — 22.12.2026 · Agent 10.12.4
+
+### Behoben
+- **Ein Lauf mit Kopie an ein zweites Ziel zeigte vier englische Zeilen** aus der Ausgabe von restic
+  zwischen den eigenen („snapshot … of … at … by …“, „copy started, this may take a while...“,
+  „… packs copied“, „snapshot … saved, copied from source snapshot …“). Die Kopie selbst war
+  richtig. Jetzt steht dort nur, wie viele Stände übertragen wurden und wie viele am zweiten Ziel
+  liegen; scheitert die Kopie, nennt der Lauf weiter den Grund.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; die Zeilen schreibt der Agent.
+- Die Datenbank ändert sich nicht.
+
 ## 10.12.3 — 20.12.2026 · Agent 10.12.3
 
 Wer Windows-Hosts sichert, braucht diese Version auf Hub und Agenten.
