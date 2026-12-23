@@ -4,6 +4,23 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 10.15.0 — 23.12.2026 · Agent 10.15.0
+
+### Neu
+- **Systemabbild mit einem Klick vorbereiten.** Fehlt auf einem Linux-Host das Programm für das
+  Rettungsmedium (ReaR) oder ist es zu alt, richtet der Plan-Assistent es mit „Jetzt einrichten“ ein.
+  Unter Debian 13 trägt maxsedo die nötige offizielle Paketquelle `trixie-backports` dabei selbst ein;
+  ein Terminal ist nicht mehr nötig. Aus dieser Quelle kommt nur ReaR.
+
+### Behoben
+- Ein installiertes, aber zu altes ReaR hieß unter „Software“ zugleich „zu alt“ und „aktuell“, und es
+  gab keinen Knopf dafür. Jetzt steht dort die nötige Version mit „Aktualisieren“.
+- Lässt sich die nötige Version nicht laden, nennt der Vorgang den Grund und installiert nichts, statt
+  die zu alte Version zu installieren.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren. Das Einrichten unter Debian braucht den neuen Agenten.
+
 ## 10.14.0 — 23.12.2026 · Agent 10.14.0
 
 ### Neu

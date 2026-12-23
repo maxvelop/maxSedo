@@ -513,7 +513,9 @@ Fragen, die man an ihn hat; was es auf dem Host nicht gibt, fehlt:
 - **Backup** (Abschnitt 3).
 
 Terminal und Logs öffnen sich im Dock unten auf der Seite. Was System, Firewall, Benutzer,
-Aufgaben, Paketquellen, Wartung und Dateien ändert, darf nur der Administrator (Agent ab 9.3).
+Aufgaben, Paketquellen, Wartung und Dateien ändert, darf nur der Administrator (Agent ab 9.3). Eine
+Ausnahme: Richtet ein Bediener das Werkzeug für ein Systemabbild ein, trägt maxsedo unter Debian die
+dafür nötige offizielle Paketquelle mit ein (Abschnitt 3).
 
 ### VMs und Projekte anlegen
 - **VM anlegen** (Reiter **VMs**, Host mit libvirt auf x86_64): ein Assistent in vier Schritten —
@@ -1090,11 +1092,14 @@ Der Umfang:
   die Platten wie im Original anlegt und den Stand über maxsedo zurückholt; dafür stellt der
   Administrator einen Rettungscode aus. Unter Windows über die Windows Server-Sicherung (zurück:
   „Ein Windows-Host auf leere oder neue Hardware“). Fehlt
-  ReaR, sagt es der Plan, und der Reiter **Software** des Hosts bietet es unter den Werkzeugen
-  zum Installieren an (ab 10.8; auf einem Host mit UEFI dazu `efibootmgr`). Debian 13 führt die
-  nötige Version 2.9 nur in der Paketquelle `trixie-backports`: ist sie am Host eingetragen, nimmt
-  maxsedo ReaR von dort; fehlt sie, sagt es eine Zeile des Laufs, und ReaR bleibt „zu alt“, bis die
-  Quelle eingetragen ist.
+  ReaR oder ist es zu alt, sagt es der Plan-Assistent und richtet es mit **Jetzt einrichten** ein
+  (ab 10.15; auf einem Host mit UEFI samt `efibootmgr`); dasselbe bietet der Reiter **Software** des
+  Hosts. Debian 13 führt die nötige Version 2.9 nur in seiner offiziellen Zusatzquelle
+  `trixie-backports`. Fehlt sie am Host, trägt maxsedo sie dabei selbst ein: mit der Adresse, von der
+  der Host Debian schon bezieht (auch über https oder von einem eigenen Spiegel), sonst mit
+  `https://deb.debian.org`. Daraus kommt nur ReaR; alle anderen Pakete bleiben bei ihrer Quelle.
+  Vorher prüft maxsedo das am Host: Kämen wegen eigener Prioritäten in apt oder von Hand eingespielter
+  Pakete auch andere von dort, trägt es nichts ein und nennt den Grund. Die Quelle steht unter **Software → Quellen und Verlauf** und lässt sich dort wieder entfernen.
 - **Virtuelle Maschinen** (ein Host mit libvirt, ab Agent 9.7): je VM ihre Platten und ihre
   Einstellungen (Definition, bei UEFI die NVRAM). Eine laufende VM läuft weiter, ihre Platten
   werden auf den Beginn der Sicherung fixiert. Antwortet im Gast der QEMU-Gast-Agent, stehen seine
