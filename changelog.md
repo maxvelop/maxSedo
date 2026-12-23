@@ -4,6 +4,37 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 10.14.0 — 23.12.2026 · Agent 10.14.0
+
+### Neu
+- **„Wiederherstellen“ zeigt Ihre Sicherungen sofort.** Sie sehen je Host und Ziel, wie viele Stände es
+  gibt und von wann der jüngste ist, ohne vorher Ziel und Host zu wählen und „Stände lesen“ zu
+  drücken. maxsedo liest die Listen nach jeder Sicherung selbst neu; „Aktualisieren“ liest sie auf
+  Wunsch am Ziel. Hosts ohne Sicherung stehen mit „Plan anlegen“ dabei.
+- **Zurückholen mit einem Assistenten.** Ein Knopf je Stand statt fünf Symbolen: Der Assistent fragt,
+  was zurück soll, was genau und wohin, und fasst am Ende zusammen, was geschieht. Angeboten wird
+  nur, was in dem Stand liegt.
+- **Die Übersicht führt weiter:** „Plan anlegen“ an einem Host ohne Plan, „Wiederherstellen“ an einem
+  mit Sicherungen. Hosts, die Aufmerksamkeit brauchen, stehen oben.
+
+### Geändert
+- **Reihenfolge und Namen der Reiter unter „Backup“:** Übersicht (bisher „Lagebild“), Pläne,
+  Wiederherstellen, Verlauf (bisher „Läufe“), Ziele. Die Seite öffnet mit der Übersicht.
+- Im Verlauf steht der Plan vorn, der Vorgang hat eine eigene Spalte.
+- Welcher Host die Stände liest, wählt maxsedo. Gefragt wird nur, wenn der gesicherte Host nicht
+  erreichbar ist; sonst steht die Wahl unter „⋯“, ebenso Prüfen und Schlüssel erneuern.
+- Die Zeitleiste entfällt; die Liste nennt „heute“ und „gestern“.
+
+### Behoben
+- Ein Stand aller Dateien eines Hosts bot auch Container zum Zurückholen an, mit Beschreibungen von
+  einem anderen Zeitpunkt. Container gibt es jetzt nur aus Ständen eines Plans „Docker-Anwendungen“.
+- Liegt an einem Ziel nichts mehr, steht dort „Kein Stand vorhanden“ statt einer englischen Meldung.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren.
+- Die Datenbank bekommt neue Spalten für die Listen. Die Version 10.13.0 kann sie weiter lesen. Bis zur
+  nächsten Sicherung liest maxsedo eine Liste beim ersten Öffnen von „Wiederherstellen“.
+
 ## 10.13.0 — 22.12.2026 · Agent 10.13.0
 
 ### Neu

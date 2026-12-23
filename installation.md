@@ -738,8 +738,13 @@ ab Agent 9.6 auch [rclone](https://rclone.org) für SMB und Google Drive; auf de
 Host wird nichts installiert. Für ein Ziel über SFTP braucht der Host den SSH-Client (`ssh` und
 `ssh-keyscan`; Paket `openssh-client` bzw. `openssh-clients`).
 
+Unter **Backup** stehen fünf Reiter: **Übersicht** (welcher Host ist geschützt?), **Pläne** (was wird
+wann wohin gesichert), **Wiederherstellen** (alle Sicherungen über alle Ziele), **Verlauf** (was
+geschah) und **Ziele** (der Speicher). Am Host hat der Reiter **Backup** dieselben Bereiche ohne die
+Übersicht.
+
 Wer was darf:
-- **Leser** sieht Pläne, Läufe, Stände, das Lagebild und den Wochenbericht.
+- **Leser** sieht Übersicht, Pläne, Stände, Verlauf und den Wochenbericht.
 - **Bediener** legt Pläne an, startet Läufe, holt zurück und sieht den Ordnerbaum eines Hosts.
 - **Administrator** legt Ziele an und ändert sie, legt den Plan „maxsedo selbst“ an, trägt eine neue
   Ping-Adresse ein, lädt aus einem Stand herunter, erneuert Schlüssel, bindet Repositorys ein, holt
@@ -1192,11 +1197,12 @@ in der Liste und geht an die Benachrichtigungen; versucht wird er wieder zum nä
 meldet, bleibt eine Stunde „läuft“ und gilt dann als abgebrochen; **Abbrechen** schließt ihn sofort.
 Bis dahin hält er sein Repository belegt, auch für das Zurückholen über einen anderen Host.
 
-**Lagebild** (Reiter unter **Backup**): je angebundenem Host eine Zeile, auch für Hosts ohne Plan
-— Zustand, letzter Stand, nächster Lauf, Ziele (mit „3-2-1", wenn ein Plan kopiert), letzte Prüfung
+**Übersicht** (der erste Reiter unter **Backup**, bis 10.13 „Lagebild“): je angebundenem Host eine
+Zeile, auch für Hosts ohne Plan; wer Aufmerksamkeit braucht, steht oben — Zustand, letzter Stand, nächster Lauf, Ziele (mit „3-2-1", wenn ein Plan kopiert), letzte Prüfung
 und letzte Stichprobe. „ungeschützt" heißt: kein aktiver Plan mit Zeitplan; „kein Backup möglich":
-der Agent meldet kein Backup. Sonst zählt der schwerste Zustand der aktiven Pläne. Ein Klick führt
-zum Host.
+der Agent meldet kein Backup. Sonst zählt der schwerste Zustand der aktiven Pläne. Ein Host ohne Plan
+hat hier „Plan anlegen“, einer mit Sicherungen „Wiederherstellen“; ein Klick auf die Zeile führt zum
+Host.
 
 **Wochenbericht:** montags ab 8 Uhr (Zeit des Hubs) fasst der Hub die letzten sieben Tage zusammen
 — ein Plan ohne gelungenen Stand, gescheiterte oder überfällige Läufe, Prüfungen und Stichproben,
@@ -1206,15 +1212,33 @@ Vorschau zeigt **Wochenbericht** unter **Backup → Pläne**; **Jetzt senden** g
 Administrator.
 
 ### Zurückholen
-Unter **Wiederherstellen** liest ein Host, was am Ziel liegt.
-- **Zeitleiste:** je Tag eine Spalte, je Stand ein Knopf mit seiner Uhrzeit; ein Klick öffnet ihn.
-- **In allen Ständen suchen:** ein Name oder ein Muster mit `*` und `?`, auf Wahl ohne Rücksicht
-  auf Groß und Klein; höchstens 500 Treffer, neueste Stände zuerst.
+**Wiederherstellen** zeigt alle Sicherungen über alle Ziele: je Host und Ziel, wie viele Stände es
+gibt und von wann der jüngste ist. In drei Schritten kommt etwas zurück:
+
+1. **Die Sicherung wählen.** Ein Klick öffnet ihre Stände, der jüngste oben, jeder mit Zeit, Inhalt
+   und Plan.
+2. **Am Stand „Wiederherstellen“ drücken.** Der Assistent fragt, was zurück soll, und bietet nur an, was
+   in diesem Stand liegt: eine Docker-Anwendung, eine Datenbank, eine virtuelle Maschine, die ganze
+   Maschine, einzelne Dateien und Ordner oder alle Dateien. Danach folgen Auswahl und Ort.
+3. **Prüfen und starten.** Der letzte Schritt sagt, was geschieht. Wird etwas überschrieben, verlangt
+   er den eingetippten Namen von Host, Container oder VM.
+
+maxsedo merkt sich die Listen und liest sie nach jeder Sicherung selbst neu; daneben steht, wann das
+zuletzt war. **Aktualisieren** liest am Ziel nach, etwa wenn jemand dort außerhalb von maxsedo etwas
+geändert hat. Die Listen stehen auch da, wenn Host oder Speicher gerade nicht antworten.
+
+Ist der gesicherte Host ausgefallen oder entfernt, öffnen Sie seine Sicherung: maxsedo schlägt dort
+einen anderen verbundenen Host vor, über den Sie lesen und zurückholen. Dieser Host bekommt dafür den
+Zugang zum Ziel; von selbst geschieht das nie.
+
+An den Ständen einer Sicherung:
+- **Datei suchen:** ein Name oder ein Muster mit `*` und `?`, auf Wahl ohne Rücksicht
+  auf Groß und Klein, über alle Stände; höchstens 500 Treffer, neueste Stände zuerst.
 - **Vergleichen:** zwei Stände wählen; die Liste nennt neue, entfernte und geänderte Pfade
   (höchstens 2000, gezählt werden alle).
 - **Herunterladen** (Administrator): eine Datei aus einem Stand roh, ein Ordner als zip, direkt im
   Browser. Einen ganzen Stand lädt maxsedo nicht herunter.
-- **Festhalten:** ein festgehaltener Stand bleibt, was die Aufbewahrung auch sagt; „Vergessen"
+- **Festhalten** und **Vergessen** (am Stand unter „⋯“): ein festgehaltener Stand bleibt, was die Aufbewahrung auch sagt; „Vergessen"
   lehnt ihn ab, bis er losgelassen ist. restic schreibt ihn dafür mit einer Marke neu: Inhalt und
   Zeit bleiben, seine Kennung ändert sich.
 
@@ -1302,8 +1326,10 @@ was ausgelassen wurde, nennt der Lauf. Laufende Container, deren Volumes, Ordner
 zurückkommen, stoppt der Lauf vorher und startet sie danach wieder. Unter Windows bleibt der Agent
 draußen (`C:\Program Files\maxsedo-agent`, `C:\ProgramData\maxsedo-agent`).
 
-Die Stände eines Hosts, der nicht mehr läuft, liest und holt ein anderer Host
-(„Sicherung von" und „Lesen und zurückholen über").
+Läuft der gesicherte Host nicht mehr, liest und holt ein anderer Host die Stände: maxsedo sagt es über
+der Liste und lässt dort wählen, über welchen. Solange der Host läuft, steht dieselbe Wahl unter „⋯“ →
+**Über einen anderen Host zurückholen**. Am Reiter **Backup** eines Hosts stehen die Sicherungen der
+anderen Hosts unter „Von anderen Hosts hierher zurückholen“.
 
 Von Hand: ein mitgesichertes Image liegt im Stand als `<image-id>.tar` und wird mit
 `docker load -i <datei>` geladen.
@@ -1312,8 +1338,8 @@ Von Hand: ein mitgesichertes Image liegt im Stand als `<image-id>.tar` und wird 
 Aus einem Stand des Umfangs **Systemabbild** kommt ein ganzer Host zurück — auf dieselbe Maschine
 mit leeren Platten oder auf eine andere:
 
-1. **Das Rettungsmedium holen:** unter **Wiederherstellen** am Stand **Systemabbild holen**, über
-   einen Host, der läuft („Lesen und zurückholen über“). Im Ordner liegt `maxsedo-rettung.iso`;
+1. **Das Rettungsmedium holen:** unter **Wiederherstellen** am Stand **Wiederherstellen** → **Die ganze
+   Maschine (Systemabbild)**, über einen Host, der läuft. Im Ordner liegt `maxsedo-rettung.iso`;
    auf einen Stick schreiben oder als CD einlegen.
 2. **Den Rettungscode ausstellen** (Administrator, **Rettung** am Lauf des Systemabbilds): 16
    Zeichen, zwei Stunden gültig bis zur ersten Verbindung, widerrufbar.
@@ -1346,8 +1372,8 @@ Systemlaufwerk und Wiederherstellungspartition. Zurück kommt es mit der Wiederh
 Windows; maxsedo stellt dafür den Ordner bereit (gemessen an Windows Server 2025, in eine leere
 Maschine):
 
-1. **Das Abbild holen:** unter **Wiederherstellen** am Stand **Systemabbild holen**, über einen
-   Host, der läuft („Lesen und zurückholen über“) — auch ein Linux-Host —, in einen neuen Ordner.
+1. **Das Abbild holen:** unter **Wiederherstellen** am Stand **Wiederherstellen** → **Die ganze
+   Maschine (Systemabbild)**, über einen Host, der läuft — auch ein Linux-Host —, in einen neuen Ordner.
    Darin liegt `WindowsImageBackup`; der Lauf nennt den Befehl für Schritt 4 mit Version und
    Rechnername.
 2. **Den Ordner erreichbar machen:** `WindowsImageBackup` an die Wurzel eines Datenträgers kopieren
@@ -1408,7 +1434,7 @@ Sie sie stattdessen von dort an ihren Ort zurück.
 
   Wer das Kit hat, liest jede Sicherung: ausdrucken oder offline ablegen, nie neben die
   Sicherungen. Es gilt bis zur nächsten Schlüsselrotation oder einem neuen Ziel — dann neu holen.
-- **Schlüssel erneuern** (Administrator, **Stände → Prüfen …**, ab Agent 9.6): das Repository eines
+- **Schlüssel erneuern** (Administrator, an den Ständen einer Sicherung unter „⋯“, ab Agent 9.6): das Repository eines
   Hosts bekommt ein neues, zufälliges Passwort. Der Agent fügt es hinzu und liest damit nach; erst
   dann gilt es, und erst danach entfernt er das alte. Danach öffnet weder das alte noch das aus dem
   Passwort des Ziels abgeleitete Passwort das Repository — das neue steht im Notfall-Kit. Lässt
@@ -1426,7 +1452,7 @@ Eine Sicherung ist ein gewöhnliches restic-Repository. Nötig sind ein aktuelle
 zum Speicher und das Passwort des Repositorys. Am einfachsten steht alles im Notfall-Kit.
 
 Ohne Kit: die Kennung des Hosts ist der Name des Ordners am Speicher; maxsedo nennt sie unter
-**Backup → Stände** als „Ordner am Ziel". Das Passwort des Repositorys ist aus dem Passwort des
+**Backup → Wiederherstellen** unter den Ständen als „Ordner am Ziel". Das Passwort des Repositorys ist aus dem Passwort des
 Ziels abgeleitet — außer nach **Schlüssel erneuern** und bei einem eingebundenen Repository mit
 eigenem Passwort: dann steht es nur im Notfall-Kit. Abgeleitet wird mit scrypt (N 32768, r 8, p 1,
 32 Bytes) und dem Salz `maxsedo-repo:<host-id>`, als Base64 mit `-` und `_` ohne `=` am Ende. Mit
