@@ -8,15 +8,15 @@ selbst gilt [LIZENZ.md](LIZENZ.md).
 
 - **Node.js** — im Image und, als eigene Laufzeit, in jedem Agent-Bundle. Lizenz: MIT, mit den
   Lizenzen der darin enthaltenen Bestandteile; der vollständige Text liegt im Image unter
-  `/usr/local/LICENSE` und auf einem Host unter `/opt/maxsedo-agent/node/LICENSE`.
+  `/usr/local/LICENSE` und auf einer angebundenen Maschine unter `/opt/maxsedo-agent/node/LICENSE`.
   Quelle: <https://github.com/nodejs/node>.
 - **restic 0.20.0** — das Programm der Sicherung, in jedem Agent-Bundle, unverändert aus der
-  Veröffentlichung des Projekts. Lizenz: BSD-2-Clause; der Text liegt auf einem Host unter
+  Veröffentlichung des Projekts. Lizenz: BSD-2-Clause; der Text liegt auf einer angebundenen Maschine unter
   `/opt/maxsedo-agent/restic/LICENSE`. Die einkompilierten Go-Module und ihre Lizenzen nennt der
   Quelltext am Tag `v0.20.0` (`go.mod`). Quelle: <https://github.com/restic/restic>.
 - **rclone 1.76.1** — der Weg der Sicherung zu SMB, WebDAV, Google Drive und OneDrive, in
   jedem Agent-Bundle, unverändert aus der Veröffentlichung des Projekts. Lizenz: MIT; der Text
-  liegt auf einem Host unter `/opt/maxsedo-agent/rclone/COPYING`. Die einkompilierten Go-Module und
+  liegt auf einer angebundenen Maschine unter `/opt/maxsedo-agent/rclone/COPYING`. Die einkompilierten Go-Module und
   ihre Lizenzen nennt der Quelltext am Tag `v1.76.1` (`go.mod`). Quelle: <https://github.com/rclone/rclone>.
 - **noVNC** — die grafische Konsole einer VM in der Oberfläche, unverändert aus dem Paket
   `@novnc/novnc` gebündelt. Lizenz: MPL-2.0 (Text unten); die Quelltexte genau dieser Dateien

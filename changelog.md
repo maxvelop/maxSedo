@@ -4,6 +4,348 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 11.4.0 — 27.12.2026 · Agent 11.4.0
+
+### Neu
+- **Eine Lage, überall dieselbe.** „Braucht Aufmerksamkeit“ in der Übersicht, die Zahl an „Alarme“ in der
+  Navigation und die Marke am Kopf einer Maschine zeigen die offenen Alarme — jede Art, im Ton ihrer
+  Schwere. Was quittiert, stumm geschaltet oder in einem Wartungsfenster ist, zählt nicht als offen. Der
+  Alarm einer VM steht an der VM, auch wenn in ihr kein Agent läuft.
+- **maxsedo überwacht sich selbst.** Neue Alarme: eine Benachrichtigung kam nicht an, der Totmann wurde
+  nicht erreicht, der Datenträger von maxsedo wird voll, die eigene CA läuft ab, die Uhr einer Maschine
+  geht falsch (ab 60 Sekunden). Solange kein Benachrichtigungskanal oder kein Totmann eingerichtet ist,
+  steht das als Hinweis in der Übersicht — einmal quittieren, und er ruht. Kann maxsedo nicht mehr
+  alarmieren, meldet auch der Totmann den Fehler.
+- **„Bald voll“.** maxsedo hält die Belegung jedes Dateisystems über Wochen fest und rechnet daraus, wann
+  es voll ist; ab drei Tagen Daten steht die Angabe am Dateisystem, und eine Regel alarmiert vorher
+  (Vorgabe: voll in weniger als sieben Tagen). Ein einmaliger Sprung — eine große Kopie — zählt nicht als
+  Wachsen. Die Spalte „Platte“ nennt das vollste Dateisystem mit Namen.
+- **Vom Alarm zur Ursache.** Jeder Alarm führt mit „Zur Ursache“ an die Stelle, um die es geht (die
+  Maschine, der Dienst-Check, die Sicherung, die Einstellung), zeigt den Wert über die Zeit mit der
+  Schwelle und sagt in der Nachricht, was los ist und was zu tun ist.
+- **Teams.** Unter **Einstellungen → Teams** bekommt eine Gruppe von Konten gemeinsam Rechte an Maschinen
+  und Gruppen. Ein OIDC-Anbieter kann seine Gruppen Teams zuordnen: wer beim Anbieter in der Gruppe ist,
+  ist mit der nächsten Anmeldung im Team.
+- **Recht an einer einzelnen VM, auch ohne Agent.** Ein Konto mit dem Recht an einer VM sieht genau sie
+  und kann sie ein- und ausschalten, ihre Snapshots führen und — mit dem Recht „Terminal und Konsole“ —
+  ihre Konsole öffnen; den Hypervisor und seine anderen VMs sieht es nicht. Eine VM mit Agent bekommt
+  beim Hinzufügen beides: das Recht an ihrem Agenten und das an ihr als VM.
+- **„Terminal und Konsole“ ist ein eigenes Recht** (Terminal einer Maschine und ihrer Container, Konsole
+  einer VM, Remote-Desktop). Der Verwalter einer Maschine hat es immer, ein Bediener nur mit dem Häkchen
+  an seinem Konto oder Team, ein Leser nie.
+- **Auslastung jeder VM**, auch ohne Agent: CPU und Arbeitsspeicher in der Liste der Maschinen, auf der
+  Seite der VM der Verlauf (unter libvirt auch Datenträger und Netz). Braucht Agent 11.4 am Hypervisor.
+- **Klonen in einen anderen Speicher:** der Dialog fragt nach dem Ziel-Pool, zeigt den freien Platz und
+  den Bedarf und klont nicht, wenn es nicht reicht.
+- **Mehrere VMs auf einmal** starten, neu starten und herunterfahren — auch VMs ohne Agent; das Ergebnis
+  steht je Maschine da.
+- **Eine laufende Aufgabe abbrechen.** Ein Deploy, ein Pull oder eine Projekt-Aktion, die wartet oder
+  läuft, lässt sich am Protokoll der Aufgabe abbrechen (Agent 11.4). Was schon geschehen ist, bleibt;
+  derselbe Deploy noch einmal bringt das Projekt auf einen Stand.
+- **Projektordner aus der Oberfläche aufnehmen.** Liegt ein Projekt außerhalb von `/srv/docker`, steht
+  am Projekt und am Container „Ordner aufnehmen …“; die Liste der aufgenommenen Ordner steht über den
+  Projekten einer Maschine. Nur der Administrator, mit dem Namen der Maschine.
+- **Gesperrte Anmeldungen** sieht der Administrator als Liste und hebt eine Sperre dort auf. Die
+  Anmeldeseite trägt „Zugang verloren?“ mit den Befehlen für den Notfall.
+
+### Geändert
+- **Neue Konten aus OIDC sehen keine Maschine,** bis sie Rechte oder ein Team bekommen. Wer es anders
+  will, schaltet am Anbieter „Neue Konten sehen alle Maschinen“ ein. Ein Administrator sieht immer alle.
+- **Verläufe überstehen ein Update:** die Kurven der letzten 24 Stunden sind nach dem Neustart von maxsedo
+  wieder da, und eine Regel mit Dauer („seit zehn Minuten über 90 %“) beginnt nicht von vorn.
+- **Zeiten in Nachrichten und Wartungsfenstern** rechnen in der Zeitzone von maxsedo (`TZ` in der `.env`)
+  und nennen sie; bisher galt fest Mitteleuropa. Diagramme zeigen die Zeit des Browsers.
+- **Alarme von maxsedo selbst** (Kanal, Totmann, Datenträger, CA) sieht nur, wer alle Maschinen sieht.
+- **Eine VM aus einem Cloud-Image:** mit einem Passwort fragt `sudo` in der VM danach. Die Anmeldung über
+  SSH mit Passwort ist eine eigene Wahl und verlangt dann mindestens zwölf Zeichen; ohne den Haken geht
+  SSH nur mit einem Schlüssel.
+- **vCPUs einer VM mit fester Topologie** (Sockel, Kerne, Threads): das Feld zieht die Kerne mit oder
+  nennt die Zahlen, die möglich sind.
+- Ein Projekt, das noch nie gestartet wurde, bietet „Deploy“ statt „Starten“.
+- Verläufe für bis zu 2000 Container (bisher 1000); ist die Grenze erreicht, sagt es die Seite.
+- Ein Konto zum Administrator machen fragt mit den Folgen nach.
+
+### Behoben
+- `passwort-setzen` (Notfall) fragt am Terminal zweimal verdeckt nach dem Passwort; bisher stand es am
+  Bildschirm, und der Befehl wartete auf Strg-D.
+- maxsedo erkennt den eigenen Container an seiner Kennung, nicht am Namen — auch wenn er anders heißt.
+- „Passwort ändern“ steht nur noch an Konten, die ein Passwort haben.
+- Unter Hyper-V stimmte die CPU-Auslastung einer VM nicht mit der der anderen Maschinen überein: sie war
+  der Anteil am ganzen Server. Sie ist jetzt, wie überall, der Anteil an den vCPUs der VM.
+- „VM löschen“ an einem Klon in einem anderen Pool: der Dialog nennt alle Platten, die mitgehen; ist der
+  Pool gerade nicht aktiv, wird nichts gelöscht, statt die VM ohne ihre Platten zu entfernen.
+
+### Entfernt
+- **Alpine Linux als Maschine:** der Agent lief dort nie (musl), die Reste für `apk` sind entfernt. Das
+  Installskript sagt an Alpine, woran es liegt.
+
+### Aktualisieren
+- Erst maxsedo, dann die Agenten aktualisieren. Auslastung je VM, Abbrechen einer Aufgabe, die Uhr einer
+  Maschine und ein Passwort für die VM aus einem Cloud-Image brauchen Agent 11.4 an der Maschine; bis
+  dahin sagt die Oberfläche es an der Stelle.
+- **Terminal und Konsole:** Bediener und Verwalter, die es beim Update schon gibt, behalten das Recht. Ein
+  Bediener, der danach angelegt wird, bekommt es nur mit dem Häkchen.
+- **OIDC:** bestehende Konten sehen weiter, was sie sahen. Neue sehen keine Maschine — vor dem Update
+  prüfen, ob das zu Ihrer Einrichtung passt, und sonst am Anbieter „Neue Konten sehen alle Maschinen“
+  einschalten oder Gruppen Teams zuordnen.
+- **Benachrichtigungen:** bestehende Kanäle bekommen die neuen Kategorien „maxsedo selbst“ und „Uhr“ dazu.
+  Ohne Kanal oder ohne Totmann steht nach dem Update je ein Hinweis in der Übersicht; quittieren lässt
+  ihn ruhen.
+- **Zeitzone:** steht in Ihrer `.env` ein anderes `TZ` als `Europe/Berlin`, verschieben sich
+  Wartungsfenster der Alarme auf diese Zone. Die Fenster einmal ansehen.
+- **Windows mit Anwendungssteuerung** (AppLocker, WDAC): der Dienst des Agenten ist nicht signiert. Die
+  Anleitung nennt die beiden Ordner, die dann nach Pfad freizugeben sind.
+- Zurück zu 11.3: der Hub 11.3 öffnet die Datenbank von 11.4. Rechte aus Teams und an einzelnen VMs gelten
+  dort nicht, und das Terminal steht wieder jedem Bediener offen. Wer danach erneut auf 11.4 geht: Bediener,
+  die unter 11.3 angelegt wurden, haben „Terminal und Konsole“ nicht — am Konto einschalten.
+
+
+## 11.3.0 — 26.12.2026 · Agent 11.3.0
+
+### Neu
+- **Die Oberfläche in neuem Kleid.** Messwerte leuchten in Smaragd, was maxsedo selbst tut (Sicherungen,
+  Alarme, Updates) in Himbeere: Auslastung als Leiste aus Segmenten, Ringe mit dem Wert in der Mitte,
+  Kurven mit Fläche. Ab 75 % wird eine Auslastung gelb, ab 90 % rot — überall gleich.
+- **Übersicht:** oben die Kennzahlen mit Anteil, darunter „Auslastung“ — CPU und RAM im Mittel aller
+  Maschinen über 1, 6 oder 24 Stunden, daneben die vollste Platte. Bis acht Maschinen stehen als Karten
+  mit Zustand und Grund da, darüber als Tabelle.
+- **Schalter statt Knopf für An und Aus:** Autostart, Zeitplan, Firewall-Regel, Kanal, Paketquelle,
+  Anmeldung eines Kontos und mehr. Der Schalter legt sich erst um, wenn die Maschine die Änderung
+  bestätigt hat. Neu starten, Logs, Ändern und Entfernen einer Zeile sind Zeichen; der Name steht beim
+  Darüberfahren, mit der Tastatur und bei langem Druck da.
+- **Protokoll eines Laufs** (Aufgaben, Anbinden, Sicherung, Deploy): Zeilen mit Nummer, Schritte, Fehler
+  und Warnungen markiert; Suche, „nur Auffälliges“, Sprung je Schritt, Kopieren und Herunterladen.
+- **Mehr Bilder, wo sie etwas sagen:** die Dauer der letzten Sicherungen und die Antwortzeit eines
+  Dienst-Checks je Stunde als Balken mit Trendlinie; die Alarme nach Wochentag und Stunde als Karte;
+  in Tabellen der Anteil als Balken (Images, Prozesse, Datenträger).
+
+### Geändert
+- **Software einer Maschine:** Docker und libvirt stehen mit ihrer Version oben bei den Fakten statt in
+  einer großen Karte; Docker Compose gehört zu Docker und steht dort. „Nachrüsten“ zeigt nur, was sich
+  einrichten lässt oder einen Blick braucht.
+- **Backup:** „Geschützt“ zählt die Maschinen, von denen eine Sicherung als Ganzes gelungen ist. Bisher
+  zählte auch mit, wessen Sicherung dafür eingerichtet, aber noch nie gelaufen war. Darunter steht,
+  was den übrigen fehlt: nur Daten gesichert oder ohne Sicherung.
+- Beim Laden steht ein Platzhalter in der Form des Inhalts statt „Wird gelesen …“.
+
+### Behoben
+- Der Text im Suchfeld der Übersicht ragte aus dem Rahmen.
+- Am Telefon stand der Hinweis auf Agenten mit älterer Version mit einem Wort je Zeile.
+- Übersicht: bei einem langen Namen des Betriebssystems fehlte der Punkt für online und offline, und
+  die Zeile endete abgeschnitten.
+- Speicher: ein ausgefallenes RAID-Mitglied trug das Wort „ausgefallen“ zweimal.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren. Sonst ist nichts zu tun; die Datenbank bleibt, wie sie ist.
+- Zurück zu 11.2: der Hub 11.2 öffnet die Datenbank von 11.3.
+
+
+## 11.2.0 — 26.12.2026 · Agent 11.2.0
+
+### Neu
+- **https ist die Vorgabe.** Eine neue Installation nimmt die Oberfläche nur über https an. Eine
+  bestehende bleibt über http erreichbar, bis Sie unter **Einstellungen → Hub → Sichere Verbindung**
+  **Nur https** einschalten; solange sie unverschlüsselt läuft, sagt sie es. Der Rückweg steht in der
+  Anleitung („https und „Nur https““).
+- **Für das Netz einer Firma:** ein **Proxy** und **eigene CAs** unter „Proxy und eigene CA“ — für den
+  Hub und jede Maschine, auch für Sicherungen, git und den Paketmanager; „Verbindung nach außen prüfen“
+  sagt, woran es hängt. Das Installskript nimmt den Proxy schon beim ersten Lauf (mit Anmeldung: aus
+  der Umgebung, siehe Anleitung). Agenten erreichen den
+  Hub auch über einen **Reverse-Proxy** oder eine Firewall mit eigenem Zertifikat („Weg der Agenten“).
+- **Anbinden mit einem Befehl braucht nur noch Port 443** — denselben wie der Agent.
+- **„Verbindung testen“ prüft auch den Weg zurück** — ob die Maschine den Hub und ihre Paketquellen
+  erreicht, dazu ihre Uhr — und ist Pflicht: ein Hindernis steht vor der Installation da, mit Adresse
+  und Grund, nicht als Abbruch mittendrin.
+- **Anbinden über SSH an mehr Maschinen:** fragt eine Maschine das Passwort nur im Dialog ab
+  (keyboard-interactive), meldet sich maxsedo dort an. Nimmt sie kein Passwort, keinen Schlüssel oder
+  verlangt sie einen zweiten Faktor, sagt die Meldung das und nennt den Weg ohne SSH.
+- **Jetzt aktualisieren:** das Band zu einer neuen Version trägt den Knopf, wenn das Image des Hubs der
+  Version folgt. Danach nennt ein Band die Agenten mit älterer Version und hebt sie in Wellen.
+- **Adresse des Hubs ändern** (Einstellungen → Hub): die Agenten bekommen die neue Adresse über ihre
+  Verbindung, ohne einen Befehl auf jeder Maschine. Die Liste nennt je Maschine, welche Adresse ihr
+  Agent anspricht.
+- **Fehlende Werkzeuge an der Stelle, an der sie fehlen:** „Auf dieser Maschine fehlt noch: … — Jetzt
+  einrichten“ im Reiter Speicher, in „VM anlegen“, an der Hardware einer VM und an der Git-Quelle eines
+  Projekts — statt eines Fehlers nach dem Klick.
+- **Eine Windows-VM auf virtio umstellen** (libvirt): eine Karte im Reiter Hardware führt durch
+  Treiber-CD, Vorbereiten und Abschließen, in der Reihenfolge, in der Windows danach startet. Daneben
+  **Gast-Agent einrichten**, wo in einer VM keiner antwortet.
+
+### Geändert
+- Der Dialog heißt überall **Maschine anbinden**, sein Knopf **Anbinden**.
+- Das Installskript des Agenten prüft zuerst, ob die Maschine den Hub erreicht, und ändert sonst nichts.
+  Es arbeitet unter `/var/lib/maxsedo-agent` statt unter `/tmp` (ein `/tmp` ohne Ausführen hielt es auf).
+- „Reparieren“ behält die Adresse, unter der ein Agent den Hub anspricht, nur noch, wenn der Hub sie
+  führt (seine eigene oder eine weitere); sonst trägt es die des Hubs ein.
+- Eigene Zusätze zur Umgebung des Agenten gehören in `/etc/maxsedo-agent/eigene.env` (Windows:
+  `C:\ProgramData\maxsedo-agent\eigene.env`): „Reparieren“ schreibt nur die Datei von maxsedo neu.
+- Zertifikat und CA des Hubs gelten ab einer Stunde vor ihrer Ausstellung: eine Maschine, deren Uhr
+  etwas nachgeht, lehnt ein frisches Zertifikat nicht mehr ab.
+- Der Hub meldet sich als nicht gesund, wenn der Datenträger seiner Datenbank voll ist (unter 32 MiB
+  frei) — bisher antwortete er weiter, speicherte aber nichts mehr.
+- Alpine Linux (musl) weist „Verbindung testen“ beim Namen ab; die Anleitung führt apk nicht mehr als
+  Paketmanager einer Maschine.
+- `HUB_HOST` ist ein Name oder eine IPv4-Adresse; eine IPv6-Adresse beendet den Start mit dem Grund.
+
+### Behoben
+- Ein Dialog, der noch im Ausblenden wieder geöffnet wurde, nahm keinen Klick mehr an.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; Proxy, weitere CAs, die Werkzeuge an der Funktion und die Umstellung
+  auf virtio brauchen Agent 11.2.
+- Nach dem Update läuft eine bestehende Installation wie bisher über http **und** https. Empfohlen:
+  einmal über `https://<HUB_HOST>` anmelden und „Nur https“ einschalten.
+- Wer in `/etc/maxsedo-agent.env` eigene Zeilen ergänzt hat: nach `/etc/maxsedo-agent/eigene.env`
+  verschieben und `sudo systemctl restart maxsedo-agent`.
+- Zurück zu 11.1: der Hub 11.1 öffnet die Datenbank von 11.2. „Nur https“, Proxy, eigene CAs und die
+  weiteren CAs für den Weg der Agenten kennt er nicht — die Oberfläche antwortet dort wieder über http,
+  Abrufe gehen direkt hinaus; die Einstellungen bleiben in der Datenbank und gelten nach dem nächsten
+  Update wieder. Die Agenten gehen mit „Agent Update“ auf 11.1 zurück.
+
+
+## 11.1.0 — 25.12.2026 · Agent 11.1.0
+
+### Neu
+- **Diese Maschine schützen.** Eine Wahl statt vieler Pläne: Was, Wohin, Wann, Prüfen. Wie gesichert wird,
+  wählt maxsedo selbst — Systemabbild, Dateien, Anwendungen, bei einer VM über ihren Hypervisor.
+  Vor dem Speichern steht da, wofür der Schutz reicht: einzelne Dateien, zurück auf einen früheren Stand,
+  neue Hardware, zweites System — und was im Weg steht, mit dem Knopf, der es behebt.
+- **Wiederherstellen fragt, was passiert ist** — einzelne Dateien, die Maschine auf einen früheren Stand,
+  auf neuer Hardware oder als neue VM, als zweites System — und führt durch Zeitpunkt und Weg. Die Liste
+  aller Sicherungen bleibt darunter.
+- **Verschlüsselung ist ein Schalter.** maxsedo verschlüsselt mit einem eigenen Schlüssel; ein Passwort
+  brauchen Sie dafür nicht. Die **Schlüsseldatei** laden Sie einmal und bewahren sie offline auf: sie
+  öffnet die Sicherungen an jedem Speicherort, auch an später angelegten.
+- **maxsedo sichert sich selbst**, sobald eine Maschine geschützt ist, an jedem Speicherort mit — immer
+  verschlüsselt. Nach einem Verlust: maxsedo neu installieren, Speicherort und Schlüsseldatei nennen,
+  **maxsedo wiederherstellen** — ohne getippten Befehl.
+- **Anwendungen in Docker ohne Fragen.** Gesichert wird die Anwendung mit Daten, Einstellungen und dem
+  Export ihrer Datenbank. Sie läuft weiter, wo das die Daten einheitlich hält; sonst hält maxsedo sie für
+  die Dauer des Lesens kurz an und sagt es vorher mit der geschätzten Dauer. Mehrere Anwendungen kommen in
+  einem Lauf zurück.
+- **Windows Server über die Windows Server-Sicherung:** alle Laufwerke samt Systemstatus; SQL Server, Active
+  Directory, Exchange und Hyper-V über ihre VSS-Schreiber, mit dem Urteil „anwendungskonsistent gesichert“
+  je Anwendung. Das Feature richtet maxsedo mit einem Klick ein. Ist der Server eine VM an einem
+  angebundenen Hypervisor, sichert maxsedo ihn als ganze VM; mit **Über Windows sichern** unter „Erweitert“
+  sichert sich Windows stattdessen selbst.
+- **Windows zurück ohne getippten Befehl:** maxsedo stellt das Abbild für eine begrenzte Zeit nur lesend im
+  Netz bereit; die „Systemimage-Wiederherstellung“ von Windows findet es dort. Einzelne Dateien kommen aus
+  derselben Sicherung.
+- **Auch über Windows:** auf Wahl liegt die jüngste Sicherung eines Windows Servers zusätzlich im Format
+  von Windows auf einer Freigabe oder Platte — lesbar ohne maxsedo, dafür unverschlüsselt und nur der
+  jüngste Stand.
+- **Als Kopie:** ein zweites System neben dem Original. Eine Linux-VM und ein Gerät vom Rettungsmedium
+  bekommen einen eigenen Namen, eigene Kennungen und einen eigenen Agenten; wo das nicht geht, entsteht
+  die Kopie mit getrennten Netzkarten, und der Lauf nennt die Schritte.
+- **Die Rettung beginnt unter „Wiederherstellen“:** Rettungsmedium und Rettungscode direkt an der
+  Sicherung, nicht mehr am Lauf im Verlauf.
+- **Beleg je Maschine:** „Zuletzt probeweise zurückgeholt am …“ — jeden Monat holt maxsedo eine Auswahl
+  aus den Sicherungen probeweise zurück.
+- **Speicherort prüfen** fragt von jeder Maschine aus, die dorthin sichert, ohne dass Sie eine wählen.
+
+### Geändert
+- **Neue Wörter:** Sicherung statt Stand, Speicherort statt Ziel, löschen statt vergessen. Die Reiter
+  unter „Backup“ heißen Maschinen, Wiederherstellen, Verlauf, Speicherorte und Erweitert.
+- Eigene Pläne stehen unter **Backup → Erweitert** und laufen weiter wie bisher. Eine Maschine nur mit
+  eigenen Plänen gilt nicht mehr als „geschützt“, sondern als „nur Daten gesichert“.
+- Zeitplan und Wartungsfenster gelten in der Zeit der Maschine, nicht mehr in der des Hubs.
+- Das Notfall-Kit heißt „Zugang ohne maxsedo“. Um maxsedo zurückzubringen, genügt die Schlüsseldatei.
+- Eine neue VM aus einer Sicherung entsteht auf jedem Hypervisor derselben Art, nicht nur auf dem, der
+  gesichert hat.
+
+### Behoben
+- Ein Windows Server mit einem Speicherort auf einer zweiten internen Platte nahm dieses Laufwerk samt
+  allen früheren Sicherungen mit ins Abbild. Es bleibt jetzt draußen, und der Lauf sagt es.
+- Windows-Firewall: direkt nach einer angenommenen Änderung stand noch die Liste von davor da.
+- Unter Hyper-V ließ sich eine Sitzung „Dateien aus dem Gast“ weder anzeigen noch von Hand schließen.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren; die neuen Wege brauchen Agent 11.1.
+- Bestehende Speicherorte, Pläne und Sicherungen bleiben, wie sie sind. Schützen Sie danach je Maschine
+  einmal mit „Schützen …“ — vorhandene eigene Pläne können daneben bleiben oder gehen.
+- **Laden Sie die Schlüsseldatei** (Backup → Speicherorte) und bewahren Sie sie offline auf.
+- Zurück zu 11.0: der Hub 11.0 öffnet die Datenbank von 11.1; der Schutz einer Maschine läuft dort als
+  gewöhnliche Pläne weiter — mit zwei Ausnahmen: den Plan der Anwendungen („maxsedo entscheidet“) zeigt
+  und fährt 11.0 nicht (er bleibt in der Datenbank erhalten), und
+  ein Windows Server wird unter 11.0 nur mit den Systemlaufwerken gesichert, nicht mit allen.
+
+
+## 11.0.0 — 24.12.2026 · Agent 11.0.0
+
+### Neu
+- **Maschinen statt Hosts und VMs.** Eine Liste zeigt alles als Baum: den Hypervisor und darunter seine VMs,
+  gleich ob sie einen Agenten haben oder nicht. Jede Maschine hat eine Seite mit acht Themen (Übersicht,
+  Container, VMs, System, Software, Netz & Sicherheit, Hardware, Backup). Eine VM ohne Agent zeigt dieselben Themen; was
+  erst mit dem Agenten geht, nennt den Grund und bietet „Anbinden …“ an.
+- **Konsole und RDP** — der Bildschirm einer VM und der Remote-Desktop einer Windows-Maschine — öffnen über
+  einen Knopf im Kopf der Maschine, füllen das Fenster, gehen ins Vollbild oder in ein eigenes Fenster.
+  Remote-Desktop verbindet nach einem kurzen Abriss von selbst neu.
+- **Flüssigere Sitzungen.** Terminal, Logs, Bildschirm und Remote-Desktop laufen ab Agent 11.0 über eine
+  eigene Verbindung je Sitzung; eine langsame Leitung hält nichts anderes mehr auf.
+- **Herunterfahren** einer Maschine aus maxsedo.
+- **Mehr bearbeiten statt nur anlegen und löschen:** Firewall-Regeln ändern, ein- und ausschalten, Ping
+  erlauben; eigene Aufgaben ändern; Name und Shell eines Kontos; unter Windows Programme entfernen und ein
+  Protokoll der Ereignisanzeige herunterladen.
+- Der Zeitplan einer Aufgabe, die in maxsedo angelegt ist, steht in Worten da („täglich um 03:00“) statt als
+  Ausdruck von systemd.
+- **Die Zeit der Maschine.** Wartungsfenster und automatische Updates gelten in der Zeitzone der Maschine,
+  nicht in der des Hubs; die Seiten einer Maschine zeigen ihre Zeit.
+- **Befehlspalette** (Strg+K): jede Maschine, ihre Themen, Terminal, Logs, Neu starten, Herunterfahren,
+  Starten; Container starten, stoppen, neu starten.
+- **Große Bildschirme** ab 1920 px nutzen die Breite; Editor, Datei-Explorer und Ereignisse reichen bis zum
+  unteren Rand des Fensters.
+- Der Grund eines gesperrten Knopfs erscheint jetzt auch mit der Tastatur und am Telefon (antippen).
+
+### Geändert
+- **Die Adressen haben sich geändert:** alles einer Maschine liegt unter `/maschinen/…`. Lesezeichen auf
+  `/hosts/…` und `/vms` zeigen „nicht gefunden“ mit dem Weg zur Liste.
+- Überall heißt es „Maschine“ und „Hypervisor“ statt „Host“.
+- Eine gefährliche Handlung an mehreren Maschinen, Containern oder Volumes verlangt die eingetippte Anzahl.
+- Ein Konto mit der Rolle Leser sieht den Fortschritt eines Laufs, aber nicht mehr dessen Ausgabe.
+
+### Behoben
+- **Windows-Firewall:** der Schutz „SSH vom Hub bleibt offen“ galt auch dann als erfüllt, wenn keine Regel sshd
+  erlaubte (Regeln von Store-Apps zählten mit). Jetzt zählt nur eine Regel, die sshd wirklich gilt.
+- **Windows, offene Ports:** fast jeder Port stand als „offen“ da. Die Spalte sagt jetzt offen, gesperrt oder
+  unbekannt — unbekannt, wo Windows die Entscheidung an etwas hängt, das maxsedo nicht lesen kann.
+- **Windows-Firewall:** Regeln mit demselben Namen (etwa die Echo-Anfrage je Profil) lassen sich einzeln schalten.
+- **Windows, Ereignisse herunterladen:** auch große Protokolle („alle“) laden, ohne den Speicher der Maschine zu
+  füllen; über 256 MiB endet die Datei mit einem Hinweis.
+- **ufw:** nahm man eine Änderung nicht an („Behalten“ blieb aus), standen die alten Regeln zwar wieder in den
+  Dateien, galten aber erst nach dem nächsten Neuladen. Jetzt lädt maxsedo neu.
+- **Aufgaben (Linux):** eine neue Aufgabe mit dem Namen einer früher gelöschten lief sofort nach dem Anlegen.
+- Der Download aus der Ereignisanzeige ersetzt Passwörter und Tokens wie die Anzeige selbst.
+- **Die Maschine, auf der maxsedo läuft:** an einer Installation mit dem Einzeiler ließ sich die VM, in der maxsedo
+  selbst läuft, über ihren Hypervisor herunterfahren und ausschalten. Jetzt lehnt maxsedo das ab, ebenso das neue
+  Herunterfahren an dieser Maschine und an ihrem Hypervisor, und nennt den Grund am Knopf.
+- **Firewall mit nftables:** beim Anwenden einer Änderung galt für einen Augenblick keine Regel. Jetzt tauscht
+  maxsedo die Regeln in einem Zug.
+- **Windows-Firewall:** fast keine Regel ließ sich ausschalten (jede, die an einem Programm oder Dienst hängt). Jetzt
+  ist nur gesperrt, was den Zugang über SSH oder den Weg zu maxsedo kosten kann, und der Knopf sagt es vorab.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren. Herunterfahren, die neuen Bearbeitungen, die Zeit der Maschine und die
+  eigene Verbindung je Sitzung brauchen Agent 11.0.0; ein älterer Agent arbeitet weiter wie bisher.
+- Solange ein Agent 11.0.0 seine Zeitzone noch nicht gemeldet hat, warten Wartungsfenster und Auto-Updates.
+- Zurück auf 10.16.0 mit nftables: ein Agent 10.16.0 kennt ausgeschaltete Regeln und Ping-Regeln nicht. Bei der
+  nächsten Änderung der Firewall gälte eine ausgeschaltete Regel wieder, und Ping-Regeln entfielen — solche Regeln
+  vor dem Zurückgehen entfernen.
+- Zurück auf 10.16.0 geht: ein Hub 10.16.0 öffnet die Datenbank von 11.0.0 (gemessen am 24.12.2026 an einer
+  frisch von 11.0.0 angelegten Datenbank).
+
+## 10.16.0 — 24.12.2026 · Agent 10.16.0
+
+### Neu
+- **Vorbereitung für die Maschinen-Ansicht.** maxsedo führt jede Maschine jetzt intern als einen
+  Eintrag, gleich ob sie ein Rechner mit Agent, eine VM mit Agent oder eine VM ohne Agent ist, und
+  erkennt eine VM mit Agent an der Kennung ihres Systems statt an der Netzwerkadresse. In der
+  Oberfläche ändert sich mit dieser Version noch nichts.
+- Schnittstelle: `GET /api/maschinen` nennt die Maschinen als Baum.
+
+### Aktualisieren
+- Hub und Agenten aktualisieren. Erst ein Agent ab 10.16.0 nennt die Kennung seines Systems.
+- Zurück auf 10.15.0 geht: ein Hub 10.15.0 öffnet die Datenbank von 10.16.0.
+
 ## 10.15.0 — 23.12.2026 · Agent 10.15.0
 
 ### Neu
@@ -168,10 +510,10 @@ Zweiter Nachtrag zur Abnahme der Datensicherung. Wer Container mit Volumes auf N
   Hub nicht).
 
 ### Neu in der Anleitung
-- [Ein Windows-Host auf leere oder neue Hardware](installation.md): Schritt für Schritt vom Stand
+- [Eine Windows-Maschine auf leere oder neue Hardware](installation.md): Schritt für Schritt vom Stand
   bis zum gestarteten Windows, samt dem Hinweis zu Secure Boot.
 - Was für Volumes auf NFS und SMB beim Sichern und Zurückholen gilt.
-- Was geschieht, wenn Windows keine Schattenkopie anlegt (Abschnitt „Windows-Hosts“ der
+- Was geschieht, wenn Windows keine Schattenkopie anlegt (Abschnitt „Windows-Maschinen“ der
   Datensicherung).
 - E-Mail an einen Mail-Server mit dem Zertifikat einer eigenen Zertifizierungsstelle
   (`NODE_EXTRA_CA_CERTS` in der `compose.override.yml`).
@@ -260,7 +602,7 @@ behoben ist, was dabei auffiel. Wer sichert, sollte Hub und Agenten aktualisiere
   fehlt. Der Hub weist es ab; ohne „genau“ geht das Zurückholen.
 - **Rettung auf andere Hardware (Linux):** band die Netzkonfiguration das Netz an die MAC der
   alten Karte, blieb der Host nach der Rettung ohne Netz. Die Rettung passt die Adresse an, wenn es
-  eindeutig ist (Anleitung, „Ein Host auf leere oder neue Hardware“). Eine Swap-Datei kam mit
+  eindeutig ist (Anleitung, „Eine Maschine auf leere oder neue Hardware (Linux)“). Eine Swap-Datei kam mit
   Löchern zurück, und das System startete ohne Swap; die Rettung schreibt sie aus.
 - **Ein Lauf an einem ausgefallenen Host** blieb für immer „läuft“ und hielt sein Repository
   belegt — auch für das Zurückholen über einen anderen Host. „Abbrechen“ schließt ihn jetzt, und
@@ -1161,7 +1503,7 @@ neue Tabellen; ein Hub 9.1.0 öffnet sie weiter.
   das Ereignisprotokoll und die installierten Programme; Sie schalten Dienste, installieren
   Windows-Updates, fügen Rollen und Features hinzu oder entfernen sie (mit Vorschau), arbeiten im
   PowerShell-Terminal und starten den Host neu. Was der Host braucht:
-  [installation.md](installation.md), „Windows Server als Host".
+  [installation.md](installation.md), „Windows als Maschine".
 - **Hyper-V** — auf einem Windows Server mit der Rolle Hyper-V zeigt der Reiter **VMs** die
   Hyper-V-VMs: schalten, anlegen, ändern, Prüfpunkte anlegen, zurücksetzen und löschen, VMs löschen
   (nur die angehakten Platten), virtuelle Switches anlegen und löschen.

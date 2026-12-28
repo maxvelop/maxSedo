@@ -1,10 +1,11 @@
 #!/bin/bash
-# maxsedo installieren: der Hub als Container, dieser Rechner als erster Host.
+# maxsedo installieren: der Hub als Container, dieser Rechner als erste Maschine.
 #
 #   curl -fsSL https://raw.githubusercontent.com/maxvelop/maxSedo/main/install.sh | sudo bash
 #
 # Was das Skript auf diesem Rechner tut, in dieser Reihenfolge:
-#   1. Prüfen, bevor etwas geändert wird: Adresse, Ordner, Ports, Hypervisor.
+#   1. Prüfen, bevor etwas geändert wird: Adresse, Ordner, Ports, Hypervisor, die Quellen im Netz
+#      (ghcr.io für das Image, download.docker.com für Docker).
 #   2. Docker installieren, wenn es fehlt: unter Debian, Ubuntu, Fedora und RHEL-artigen aus der
 #      Paketquelle von Docker, unter openSUSE und Arch aus der Distribution. Ein vorhandenes
 #      Docker bleibt, wie es ist. Auf einem Hypervisor (Proxmox VE, libvirt) installiert es
@@ -13,7 +14,7 @@
 #      schon steht, bleibt unverändert; fehlt in einer vorhandenen .env HUB_HOST oder ein nötiges
 #      HUB_TLS_PORT, kommt die Zeile dazu.
 #   4. Den Hub starten: Container maxsedo-hub, Volumes maxsedo-data und maxsedo-env.
-#   5. Diesen Rechner als ersten Host anbinden: der Agent als systemd-Dienst maxsedo-agent (root).
+#   5. Diesen Rechner als erste Maschine anbinden: der Agent als systemd-Dienst maxsedo-agent (root).
 #   6. Adresse, Einmal-Code für das erste Konto und Fingerabdruck der CA nennen.
 #
 # Parameter, als Umgebung vor "bash":
@@ -21,6 +22,15 @@
 #                                      Standardroute, wenn sie eine private Adresse ist
 #   HUB_TLS_PORT=<port>                der Port für Agenten und https (Vorgabe 443; ist 443 belegt
 #                                      und kein Port genannt, 8443, wenn er frei ist)
+#   https_proxy=http://<proxy>:<port>  der Proxy, wenn dieser Rechner nur über ihn nach außen kommt, dazu auf
+#                                      Wunsch no_proxy=<ausnahmen>. Er gilt für diesen Lauf, für ein hier
+#                                      installiertes Docker (/etc/docker/daemon.json) und für den Hub
+#                                      (Einstellungen - Hub - Proxy und eigene CA). sudo reicht ihn nur weiter,
+#                                      wenn er wie die anderen Parameter vor "bash" steht - oder, aus der
+#                                      Umgebung des Terminals: sudo --preserve-env=https_proxy,no_proxy bash.
+#                                      Ein Proxy mit Anmeldung (<benutzer>:<passwort>@ vor <proxy>) kommt
+#                                      nur auf diesem zweiten Weg: vor "bash" stünde das Passwort in der
+#                                      Prozessliste und im Protokoll von sudo.
 #   MAXSEDO_OHNE_AGENT=1               Schritt 5 auslassen
 #   MAXSEDO_DOCKER_AUF_HYPERVISOR=1    Docker auch auf einem Hypervisor installieren
 #
@@ -76,9 +86,9 @@ main() {
     esac
   fi
   case "$ADRESSE" in
-    ""|*[!A-Za-z0-9.:-]*) ende "HUB_HOST hat keine gültige Form (nur Adresse oder Name, ohne Schema, Port und Pfad)" ;;
-    *:*:*) ;;
-    *.*:*) ende "HUB_HOST nennt einen Port; verlangt ist nur die Adresse (den Port für Agenten nennt HUB_TLS_PORT)" ;;
+    ""|*[!A-Za-z0-9.:-]*) ende "HUB_HOST hat keine gültige Form (ein Name oder eine IPv4-Adresse, ohne Schema, Port und Pfad)" ;;
+    *:*:*) ende "HUB_HOST ist eine IPv6-Adresse; maxsedo verlangt einen Namen oder eine IPv4-Adresse. Für IPv6 dem Rechner einen Namen mit AAAA-Eintrag geben und ihn nennen: ... | sudo HUB_HOST=<name> bash" ;;
+    *:*) ende "HUB_HOST nennt einen Port; verlangt ist nur die Adresse (den Port für Agenten nennt HUB_TLS_PORT)" ;;
   esac
 
   # Der Port für Agenten und https: angegeben, aus der .env, sonst 443 — oder 8443, wenn 443 belegt ist.
@@ -112,7 +122,7 @@ main() {
     if belegt "$TLS"; then
       if [ "$TLS" = 443 ] && [ -z "$TLS_VORGABE" ] && [ -z "$TLS_BESTAND" ] && ! belegt 8443; then
         TLS=8443
-        sag "Port 443 ist belegt (etwa von einem Reverse-Proxy); Agenten und https nehmen 8443."
+        sag "Port 443 ist belegt (etwa von einem Reverse-Proxy); Agenten und https nehmen 8443. Eine Firewall zwischen den Maschinen und diesem Rechner muss 8443/tcp durchlassen."
       else
         ende "Port $TLS ist auf diesem Rechner belegt; maxsedo braucht ihn für Agenten und https. Wer ihn hält: ss -ltnp 'sport = :$TLS'. Einen anderen wählen: ... | sudo HUB_TLS_PORT=<port> bash"
       fi
@@ -128,12 +138,69 @@ main() {
     fi
   fi
 
+  # Die Quellen im Netz. Der Proxy dieses Laufs steht in der Umgebung; in einer Meldung steht er nie
+  # mit seiner Anmeldung (PROXY_ORT).
+  PROXY=${https_proxy:-${HTTPS_PROXY:-}}
+  AUSNAHMEN=${no_proxy:-${NO_PROXY:-}}
+  case "$PROXY" in
+    "") ;;
+    *[!A-Za-z0-9._~:/@%+=-]*) ende "https_proxy hat keine gültige Form: http://name:port, mit Anmeldung benutzer:passwort@ vor dem Namen (Sonderzeichen in Benutzer und Passwort als %XX)" ;;
+    *@*@*|*://*/*@*) ende "https_proxy hat keine gültige Form: in Benutzer und Passwort stehen @ und / als %40 und %2F" ;;
+    http://?*|https://?*) ;;
+    *) ende "https_proxy hat keine gültige Form: http://name:port, mit Anmeldung benutzer:passwort@ vor dem Namen" ;;
+  esac
+  case "$AUSNAHMEN" in
+    *[!A-Za-z0-9.*:,/_\ -]*) ende "no_proxy hat keine gültige Form (Namen und Adressen, mit Komma getrennt)" ;;
+  esac
+  # Alles bis zum letzten @ ist Anmeldung: so steht auch von einem Passwort mit Sonderzeichen nichts in einer Meldung.
+  PROXY_ORT=$(printf %s "$PROXY" | sed 's|^\([a-z]*://\).*@|\1|')
+  # Der Exit-Code von curl als Satz (5, 6, 7, 35 und 56 an curl 8.14 gemessen, 28 und 60 nach seinem Handbuch).
+  netz_grund() {
+    case "$1" in
+      5) echo "der Name des Proxys lässt sich nicht auflösen" ;;
+      6) echo "der Name lässt sich nicht auflösen (DNS)" ;;
+      7) if [ -n "$PROXY" ]; then echo "der Proxy $PROXY_ORT nimmt keine Verbindung an"
+         else echo "keine Verbindung (eine Firewall sperrt den Weg, oder dieser Rechner kommt nur über einen Proxy nach außen)"; fi ;;
+      28) echo "keine Antwort in 15 s (eine Firewall verwirft die Anfrage, oder dieser Rechner kommt nur über einen Proxy nach außen)" ;;
+      35) echo "die verschlüsselte Verbindung bricht ab (eine Firewall sperrt oder untersucht sie)" ;;
+      56) if [ -z "$PROXY" ]; then echo "die Verbindung bricht ab"
+          elif [ "$2" = 407 ]; then echo "der Proxy $PROXY_ORT verlangt eine Anmeldung (in https_proxy steht sie als <benutzer>:<passwort>@ vor dem Namen des Proxys)"
+          else echo "der Proxy $PROXY_ORT lehnt das Ziel ab (Antwort ${2:-unbekannt})"; fi ;;
+      60) echo "das Zertifikat ist diesem Rechner nicht vertraut (untersucht eine Firewall die Verbindung, gehört ihre CA in den Zertifikatsspeicher dieses Rechners)" ;;
+      *) echo "curl endete mit $1" ;;
+    esac
+  }
+  # $1 die Adresse, $2 was von dort kommt. Jede Antwort des Servers zählt als erreichbar. Ohne curl
+  # (das Skript kam auf anderem Weg) zeigt sich dasselbe erst am Schritt selbst.
+  quelle_pruefen() {
+    command -v curl >/dev/null 2>&1 || return 0
+    AUSGANG=0
+    ANTWORT=$(curl -sS -o /dev/null -w '%{http_connect}' --connect-timeout 10 --max-time 15 "$1" 2>/dev/null) || AUSGANG=$?
+    [ "$AUSGANG" -ne 0 ] || return 0
+    QUELLE=${1#https://}
+    QUELLE=${QUELLE%%/*}
+    if [ -n "$PROXY" ]; then WEG="Der Proxy dieses Laufs ist $PROXY_ORT."
+    else WEG="Kommt dieser Rechner nur über einen Proxy nach außen, ihn nennen: ... | sudo https_proxy=http://<proxy>:<port> bash"; fi
+    ende "$QUELLE ist von diesem Rechner nicht erreichbar: $(netz_grund "$AUSGANG" "$ANTWORT"). Von dort kommt $2; geändert wurde nichts. $WEG"
+  }
+  # Nur vor der ersten Installation: steht die Compose-Datei schon, nennt sie das Image, und Schritt 4 meldet.
+  if ! hub_da && [ ! -e "$ORDNER/compose.yml" ]; then
+    if ! command -v docker >/dev/null 2>&1; then
+      quelle_pruefen https://ghcr.io/v2/ "das Image des Hubs"
+      if command -v apt-get >/dev/null 2>&1 || command -v dnf >/dev/null 2>&1; then quelle_pruefen https://download.docker.com/ "Docker"; fi
+    elif ! docker image inspect "ghcr.io/maxvelop/maxsedo-hub:latest" >/dev/null 2>&1; then
+      quelle_pruefen https://ghcr.io/v2/ "das Image des Hubs"
+    fi
+  fi
+
   ARBEIT=$(mktemp -d)
   [ -n "$ARBEIT" ] || ende "kein Arbeitsordner (mktemp)"
   trap '[ -n "$ARBEIT" ] && rm -rf -- "$ARBEIT"' EXIT
 
   # ── 2. Docker ──
+  DOCKER_NEU=0
   if ! command -v docker >/dev/null 2>&1; then
+    DOCKER_NEU=1
     sag "Docker fehlt und wird installiert ..."
     cat > "$ARBEIT/rolle-docker.sh" <<'MAXSEDO_ROLLE_DOCKER'
 set -eu
@@ -143,9 +210,12 @@ ID=$(osr ID); ID_LIKE=$(osr ID_LIKE); CODENAME=$(osr VERSION_CODENAME); UBUNTU_C
 case "$ID$ID_LIKE" in *[!A-Za-z0-9._\ -]*) echo "FEHLER os-release hat eine unbekannte Form"; exit 2 ;; esac
 case "$CODENAME$UBUNTU_CODENAME" in *[!a-z0-9]*) echo "FEHLER os-release hat eine unbekannte Form"; exit 2 ;; esac
 PM=""
-for p in apt-get dnf zypper pacman apk; do command -v "$p" >/dev/null 2>&1 && { PM=$p; break; }; done
+for p in apt-get dnf zypper pacman; do command -v "$p" >/dev/null 2>&1 && { PM=$p; break; }; done
 [ -n "$PM" ] || { echo "FEHLER kein Paketmanager erkannt"; exit 2; }
 ist() { case " $ID $ID_LIKE " in *" $1 "*) return 0 ;; esac; return 1; }
+# Der Index von apt. Laesst er sich nicht ganz erneuern (eine fremde Paketquelle antwortet nicht oder ihr
+# Schluessel ist abgelaufen), haelt das die Rolle nicht auf: installiert wird aus dem Index, der da ist.
+index_neu() { apt-get update -q || echo "WARNUNG apt-get update gescheitert - weiter mit dem vorhandenen Index"; }
 dienst_an() {
   # Ein Dienst, der beim Einschalten scheitert, ist kein Abbruch der Installation: der Agent
   # erkennt die Rolle am erreichbaren Dienst, nicht an diesem Lauf.
@@ -159,14 +229,14 @@ case "$PM" in
     elif ist debian || ist raspbian; then REPO=debian; SUITE=$CODENAME
     else echo "FEHLER Docker: $ID ist weder Debian noch Ubuntu"; exit 2; fi
     [ -n "$SUITE" ] || { echo "FEHLER Docker: kein Codename in os-release"; exit 2; }
-    apt-get update -q
+    index_neu
     apt-get install -y -q --no-install-recommends ca-certificates curl
     install -m 0755 -d /etc/apt/keyrings
     curl -fsSL --max-time 60 "https://download.docker.com/linux/$REPO/gpg" -o /etc/apt/keyrings/docker.asc
     chmod a+r /etc/apt/keyrings/docker.asc
     printf 'Types: deb\nURIs: https://download.docker.com/linux/%s\nSuites: %s\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' \
       "$REPO" "$SUITE" "$(dpkg --print-architecture)" > /etc/apt/sources.list.d/docker.sources
-    apt-get update -q
+    index_neu
     apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
     ;;
   dnf)
@@ -192,6 +262,33 @@ MAXSEDO_ROLLE_DOCKER
   docker info >/dev/null 2>&1 || ende "Docker ist installiert, aber der Dienst antwortet nicht (systemctl status docker)"
   docker compose version >/dev/null 2>&1 \
     || ende "das Compose-Plugin fehlt (docker compose). Paket: docker-compose-plugin aus der Paketquelle von Docker; bei Docker aus der Distribution deren Paket (docker-compose-v2 oder docker-compose)."
+
+  # Das Image lädt der Docker-Dienst, nicht dieses Skript: er braucht den Proxy selbst. Einem Docker,
+  # das dieser Lauf installiert hat, trägt er ihn ein; ein vorhandenes bleibt, wie es ist.
+  DIENST_PROXY=""
+  if [ -n "$PROXY" ]; then
+    # Leer heißt: keiner eingestellt, oder ein Docker, das das Feld nicht nennt.
+    DIENST_PROXY=$(docker info --format '{{.HTTPSProxy}}' 2>/dev/null || true)
+    if [ -z "$DIENST_PROXY" ] && [ "$DOCKER_NEU" = 1 ] && [ ! -e /etc/docker/daemon.json ]; then
+      mkdir -p /etc/docker || ende "/etc/docker ließ sich nicht anlegen"
+      NEU=$(mktemp /etc/docker/daemon.json.XXXXXX) || ende "/etc/docker/daemon.json ließ sich nicht anlegen"
+      # Die Datei kann die Anmeldung am Proxy tragen: mktemp legt sie mit 600 an, und so bleibt sie.
+      {
+        printf '{\n  "proxies": {\n    "http-proxy": "%s",\n    "https-proxy": "%s"' "$PROXY" "$PROXY"
+        [ -z "$AUSNAHMEN" ] || printf ',\n    "no-proxy": "%s"' "$AUSNAHMEN"
+        printf '\n  }\n}\n'
+      } > "$NEU" && mv "$NEU" /etc/docker/daemon.json || ende "/etc/docker/daemon.json ließ sich nicht schreiben"
+      if ! systemctl restart docker || ! docker info >/dev/null 2>&1; then
+        # Die Datei dieses Laufs wieder weg (vorher gab es keine): sonst bliebe Docker unten, und ein zweiter
+        # Lauf fasste sie nicht mehr an.
+        rm -f /etc/docker/daemon.json
+        systemctl restart docker >/dev/null 2>&1 || sag "Docker startet auch ohne die Einstellung nicht (systemctl status docker)."
+        ende "Docker startet mit dem Proxy nicht. Die Einstellung in /etc/docker/daemon.json ist wieder entfernt; den Proxy prüfen und erneut starten (journalctl -u docker)."
+      fi
+      DIENST_PROXY=$PROXY_ORT
+      sag "Docker lädt Images über den Proxy $PROXY_ORT (/etc/docker/daemon.json)."
+    fi
+  fi
 
   # ── 3. Ordner ──
   mkdir -p "$ORDNER" || ende "$ORDNER ließ sich nicht anlegen"
@@ -287,7 +384,12 @@ MAXSEDO_COMPOSE
 
   # ── 4. Der Hub ──
   sag "Starte den Hub (beim ersten Mal wird das Image geladen) ..."
-  ( cd "$ORDNER" && docker compose up -d </dev/null ) || ende "der Hub ließ sich nicht starten (Meldung oben)"
+  if ! ( cd "$ORDNER" && docker compose up -d </dev/null ); then
+    if [ -n "$PROXY" ] && [ -z "$DIENST_PROXY" ]; then
+      ende "der Hub ließ sich nicht starten (Meldung oben). Dieser Lauf hat einen Proxy, der Docker-Dienst kennt keinen und lädt das Image ohne ihn. In /etc/docker/daemon.json eintragen: \"proxies\": { \"http-proxy\": \"http://<proxy>:<port>\", \"https-proxy\": \"http://<proxy>:<port>\" } - dann systemctl restart docker und dieses Skript erneut starten (https://docs.docker.com/engine/daemon/proxy/)."
+    fi
+    ende "der Hub ließ sich nicht starten (Meldung oben). Lädt Docker das Image nicht: eine Firewall muss diesem Rechner ghcr.io und pkg-containers.githubusercontent.com über 443 erlauben; hinter einem Proxy braucht ihn der Docker-Dienst selbst (https://docs.docker.com/engine/daemon/proxy/)."
+  fi
   BEREIT=0
   for versuch in $(seq 1 60); do
     if docker exec "$CONTAINER" wget -q -T 4 -O /dev/null http://127.0.0.1:8091/api/health </dev/null 2>/dev/null; then BEREIT=1; break; fi
@@ -298,8 +400,17 @@ MAXSEDO_COMPOSE
     ende "der Hub antwortet nach 120 s nicht (Log oben; mehr: docker logs $CONTAINER)"
   fi
   sag "Der Hub läuft."
+  # Der Hub braucht denselben Proxy (Update-Prüfung, neue Versionen, Benachrichtigungen): er übernimmt
+  # ihn, solange keiner eingestellt ist, über die Standardeingabe - die Adresse kann ein Passwort tragen.
+  if [ -n "$PROXY" ]; then
+    if printf '%s\n%s\n' "$PROXY" "$AUSNAHMEN" | docker exec -i "$CONTAINER" node dist/admin/netz.js proxy-uebernehmen > "$ARBEIT/proxy.txt" 2>/dev/null; then
+      while IFS= read -r zeile; do sag "Hub: $zeile"; done < "$ARBEIT/proxy.txt"
+    else
+      sag "Der Hub hat den Proxy dieses Laufs nicht übernommen. In der Oberfläche eintragen: Einstellungen - Hub - Proxy und eigene CA."
+    fi
+  fi
 
-  # ── 5. Dieser Rechner als erster Host ──
+  # ── 5. Dieser Rechner als erste Maschine ──
   # ANGEBUNDEN nennt den Erfolg, GRUND das Scheitern; genau eines von beiden ist am Ende gesetzt.
   ANGEBUNDEN=""
   GRUND=""
@@ -354,9 +465,19 @@ MAXSEDO_COMPOSE
   ABDRUCK=$(docker exec "$CONTAINER" openssl x509 -in /app/env/tls/ca.crt -noout -fingerprint -sha256 </dev/null 2>/dev/null | sed 's/^[^=]*=//')
   # Keine Antwort heißt: unbekannt, ob es ein Konto gibt. Das sagt der dritte Zweig.
   SETUP=$(docker exec "$CONTAINER" wget -q -T 4 -O - http://127.0.0.1:8091/api/auth/setup </dev/null 2>/dev/null || true)
+  # Wie die Oberfläche zu öffnen ist, sagt der Hub (ab 11.2): eine neue Installation nimmt sie nur über https an,
+  # ein Bestand bleibt, wie er ist. Keine Antwort (ein Hub vor 11.2) heißt: wie bisher über http.
+  VERBINDUNG=$(docker exec "$CONTAINER" node dist/admin/verbindung.js status </dev/null 2>/dev/null || true)
+  case "$VERBINDUNG" in *"http wird:"*"abgewiesen"*) NUR_HTTPS=1 ;; *) NUR_HTTPS= ;; esac
   echo
   sag "maxsedo ist installiert."
-  sag "  Oberfläche:     http://$ADRESSE:8091"
+  if [ -n "$NUR_HTTPS" ]; then
+    sag "  Oberfläche:     https://$AGENT_ADRESSE"
+    sag "                  Der Browser warnt beim ersten Öffnen: das Zertifikat stammt von der eigenen CA dieses Hubs."
+    sag "                  Ohne Warnung: Einstellungen - Hub - Sichere Verbindung (CA am Gerät installieren oder eigenes Zertifikat)."
+  else
+    sag "  Oberfläche:     http://$ADRESSE:8091"
+  fi
   case "$SETUP" in
     *'"needsSetup":true'*)
       CODE=$(docker logs "$CONTAINER" 2>&1 | sed -n 's/.*Einmal-Code [^:]*: \([A-Z0-9-]*\).*/\1/p' | tail -n 1)
@@ -366,12 +487,13 @@ MAXSEDO_COMPOSE
     *)
       sag "  Konto:          unbekannt (der Hub hat nicht geantwortet). Gibt es noch keines, steht der Einmal-Code im Log: docker logs $CONTAINER" ;;
   esac
-  sag "  Über https:     https://$AGENT_ADRESSE - dafür die CA des Hubs auf dem Gerät installieren (https://$AGENT_ADRESSE/agent/ca.crt)"
+  [ -n "$NUR_HTTPS" ] || sag "  Über https:     https://$AGENT_ADRESSE - dafür die CA des Hubs auf dem Gerät installieren (https://$AGENT_ADRESSE/agent/ca.crt)"
   sag "  CA, SHA-256:    ${ABDRUCK:-nicht lesbar}"
   sag "  Die Adresse $ADRESSE muss diesem Rechner bleiben (im Router fest vergeben)."
+  [ "$TLS" = 443 ] || sag "  Firewall:       Maschinen und Geräte erreichen diesen Rechner über $TLS/tcp, nicht 443 - in einer Firewall dazwischen freigeben."
   if [ -n "$GRUND" ]; then
     sag "  Dieser Rechner: NICHT angebunden - $GRUND."
-    sag "                  Später in der Oberfläche: Hosts - Host hinzufügen."
+    sag "                  Später in der Oberfläche: Maschinen - Maschine anbinden."
     exit 3
   fi
   sag "  Dieser Rechner: $ANGEBUNDEN"
