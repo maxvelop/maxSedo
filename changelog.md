@@ -4,6 +4,24 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 11.4.1 — 28.12.2026 · Agent 11.4.1
+
+### Behoben
+- **Sicherung einer laufenden VM nach einem harten Ausschalten des Hypervisors.** War der Hypervisor einmal
+  hart ausgegangen (Stromausfall, Reset), scheiterte danach die Sicherung laufender VMs unter libvirt mit
+  „Der Ordner der laufenden VM … ist nicht eindeutig zu finden“: libvirt lässt dann Ordner des vorigen
+  Laufs liegen, und maxsedo fand zwei zur selben Nummer. Jetzt nimmt maxsedo den Ordner mit dem Namen der
+  VM. Ausgeschaltete VMs waren nicht betroffen.
+- **Sicherung einer VM, deren Sicherung das harte Ausschalten unterbrach.** Lief beim Ausschalten gerade
+  eine Sicherung, blieb ihre Hilfsdatei liegen, und libvirt wies danach jede neue Sicherung dieser VM ab
+  („store … for backup … exists“), bis die VM einmal aus- und eingeschaltet wurde. Jetzt räumt maxsedo
+  die eigene Hilfsdatei vor dem Beginn weg — nur wenn an der VM kein Job läuft — und nennt es im Lauf.
+- **VMs mit `&`, `<` oder `'` im Namen** lassen sich laufend sichern.
+
+### Aktualisieren
+- Erst maxsedo, dann die Agenten aktualisieren. Die Behebung steckt im Agenten des Hypervisors: sie gilt,
+  sobald er 11.4.1 meldet. Danach die Sicherung noch einmal starten.
+
 ## 11.4.0 — 27.12.2026 · Agent 11.4.0
 
 ### Neu
