@@ -4,6 +4,59 @@ Was sich für Nutzer von maxsedo ändert, je Version. Die Anleitung steht in
 [installation.md](installation.md).
 
 
+## 11.4.2 — 28.12.2026 · Agent 11.4.2
+
+Diese Version behebt, was nach einem harten Ende liegen blieb — einem Stromausfall, einem Reset oder einem
+Neustart mitten in einem Vorgang. Bisher konnte danach ein Rest den nächsten Anlauf abweisen („gibt es
+schon“, „liegt schon da“, „ist gesperrt“), bis jemand an der Maschine von Hand aufräumte. Jetzt räumt
+maxsedo selbst auf: beim nächsten Start des Agenten oder beim nächsten Anlauf, und nur, was es selbst
+angelegt hat und nichts mehr benutzt.
+
+### Behoben
+- **VM zurückholen** (libvirt und Hyper-V), an den Ursprung und als neue VM: Reste eines abgebrochenen
+  Laufs weisen den nächsten nicht mehr ab. Unter Hyper-V steht eine VM, deren Zurückholen an den Ursprung
+  unterbrochen wurde, danach wieder mit ihrer eigenen Platte da — oder, war der Lauf schon durch, mit dem
+  zurückgeholten Stand.
+- **VM als Kopie unter Hyper-V:** die Kopie hat ihren Namen und ihre getrennten Netzwerkkarten vom ersten
+  Augenblick an, auch wenn der Lauf direkt danach abbricht.
+- **Sicherung einer Hyper-V-VM:** ein Prüfpunkt, den Hyper-V nach einem Abbruch noch fertigstellte, blieb
+  an der VM stehen. maxsedo findet ihn jetzt und gibt ihn frei.
+- **„Sicherung löschen“ und „Festhalten“** scheiterten nach einem Stromausfall während einer Sicherung
+  („repository is already locked“), bis wieder gesichert wurde.
+- **Sicherungen nach einem Stromausfall, wenn Docker nicht antwortet:** maxsedo wartete ohne Ende, jeder
+  Lauf wurde abgewiesen, und der Zeitplan stand still.
+- **Systemabbild eines Windows Servers:** die Zwischenablage eines Laufs, den ein Stromausfall traf, blieb bis
+  zur nächsten Sicherung liegen. Jetzt räumt sie der Agent gleich nach dem Start.
+- **Eine Datenbank (SQLite) zurückholen** scheiterte nach einem unterbrochenen Versuch an dessen Rest.
+- **VM anlegen, klonen, Platte verschieben, ISO laden** (libvirt): nach einem harten Ende ging derselbe
+  Name nicht mehr; ein unterbrochener Klon stand als VM da, die vollständig aussah. Solche Reste entfernt
+  der Agent beim nächsten Start.
+- **Platte einer laufenden VM verschieben:** scheiterte das Kopieren, blieb die halbe Kopie im Zielpool
+  liegen, und die Meldung nannte den Grund nicht. Jetzt wird sie entfernt, und der Grund steht da.
+- **Kalte Migration:** das Ziel räumt nach einem Neustart nichts mehr unter einer VM weg, die schon
+  angekommen ist; unter Hyper-V geht derselbe Name nach einem Abbruch wieder.
+- **Startreihenfolge der VMs nach dem Einschalten:** eine VM, deren Start beim ersten Mal scheiterte
+  (ein Netz von libvirt stand noch nicht), blieb aus. maxsedo versucht es jetzt dreimal.
+- **Pakete und Updates im Wartungsfenster:** nach einem unterbrochenen Lauf endete unter Debian und
+  Ubuntu jeder weitere mit „dpkg was interrupted“, unter Arch mit „could not lock database“. maxsedo
+  schließt den unterbrochenen Lauf jetzt zuerst ab und nennt es im Protokoll.
+- **Auto-Update mit neuem Tag:** nach einem Abbruch mitten im Update meldete jeder weitere Versuch
+  „Nicht wörtlich in den Compose-Dateien … von Hand umstellen“.
+- **Änderungen an Firewall, sshd und Netz mit „Behalten“:** fiel die Maschine vor der Bestätigung aus,
+  galt die unbestätigte Änderung unter Windows bis zu zehn Minuten nach dem Start weiter. Jetzt kehrt
+  maxsedo beim Start sofort zurück. Ein Vorgang, der dabei hängen blieb, sperrt die Maschine nicht mehr.
+- **„Treiber-CD einlegen“ und neue Windows-VMs** scheiterten, wenn das Laden der Treiber-CD einmal
+  unterbrochen wurde.
+- **LVM:** eine Platte, die ein abgebrochenes Anlegen einer Volume Group zurückließ, lässt sich wieder
+  für eine Volume Group wählen („Volume Group …“, „Um ein Gerät erweitern …“).
+- **Umzug zu einem anderen Hub:** ein Agent, der mitten im Wechsel ausfiel, findet den neuen Hub.
+
+### Aktualisieren
+- Erst maxsedo, dann die Agenten aktualisieren: die Behebungen stecken in den Agenten und gelten je
+  Maschine, sobald ihr Agent 11.4.2 meldet.
+- Reste aus der Zeit davor kennt maxsedo nicht als seine eigenen: einen Ordner oder eine Datei, die ein
+  abgebrochener Vorgang vor 11.4.2 liegen ließ, räumt es nicht von selbst. Die Meldung nennt den Pfad.
+
 ## 11.4.1 — 28.12.2026 · Agent 11.4.1
 
 ### Behoben
